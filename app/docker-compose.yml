@@ -1,9 +1,8 @@
-# Queuezen with MySQL. Start with: docker compose up -d
-# Then open http://localhost:3000 and choose MySQL in the installer:
-#   host: db   port: 3306   database: queuezen   user: queuezen   password: queuezen
-# Set CRON_SECRET (e.g. in a .env file next to this file) to a long random string:
-# the worker uses it to run the background jobs (publishing scheduled posts, token refresh, RSS
-# feeds, analytics, housekeeping) every 15 seconds.
+# Queuezen with MongoDB only.
+# Start: docker compose up -d
+# Then open http://localhost:3000 and use URI:
+#   mongodb://mongo:27017/queuezen
+# Set CRON_SECRET in a .env file next to this file.
 services:
   app:
     build: .
@@ -12,10 +11,11 @@ services:
       - "3000:3000"
     environment:
       CRON_SECRET: ${CRON_SECRET:?Set CRON_SECRET in a .env file next to docker-compose.yml}
+      MONGODB_URI: mongodb://mongo:27017/queuezen
     volumes:
       - storage:/app/storage
     depends_on:
-      - db
+      - mongo
 
   worker:
     build: .
@@ -24,20 +24,18 @@ services:
     environment:
       WORKER_URL: http://app:3000
       CRON_SECRET: ${CRON_SECRET:?Set CRON_SECRET in a .env file next to docker-compose.yml}
+      MONGODB_URI: mongodb://mongo:27017/queuezen
     depends_on:
       - app
 
-  db:
-    image: mysql:8.4
+  mongo:
+    image: mongo:7
     restart: unless-stopped
-    environment:
-      MYSQL_DATABASE: queuezen
-      MYSQL_USER: queuezen
-      MYSQL_PASSWORD: queuezen
-      MYSQL_ROOT_PASSWORD: change-me
     volumes:
-      - mysql:/var/lib/mysql
+      - mongo_data:/data/db
+    ports:
+      - "27017:27017"
 
 volumes:
   storage:
-  mysql:
+  mongo_data:
