@@ -27,11 +27,10 @@ function storageWritable(): boolean {
 }
 
 export default function InstallPage() {
-  const sqliteSupported = nodeAtLeast(22, 13);
   const requirements: Requirement[] = [
     { label: `Node.js 20.9 or newer (found ${process.versions.node})`, ok: nodeAtLeast(20, 9), required: true },
     { label: "storage folder is writable", ok: storageWritable(), required: true },
-    { label: "Node.js 22.13+ for the SQLite option (MySQL works without it)", ok: sqliteSupported, required: false },
+    { label: "MongoDB reachable (configure URI in the next step)", ok: true, required: false },
   ];
 
   return (
@@ -43,11 +42,11 @@ export default function InstallPage() {
             <BrandMark className="size-10" />
             <div>
               <h1 className="text-2xl font-bold">Install {APP_NAME}</h1>
-              <p className="text-sm text-muted">Version {APP_VERSION}. Setup takes about a minute.</p>
+              <p className="text-sm text-muted">Version {APP_VERSION}. Setup takes about a minute. Database: MongoDB only.</p>
             </div>
           </div>
           <div className="mt-8">
-            <InstallWizard requirements={requirements} sqliteSupported={sqliteSupported} />
+            <InstallWizard requirements={requirements} />
           </div>
         </div>
       </div>

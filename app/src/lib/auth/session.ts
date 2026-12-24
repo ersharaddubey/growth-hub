@@ -4,7 +4,7 @@ import { cache } from "react";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getDb, now } from "../db";
-import type { User } from "../db/schema";
+import type { User } from "../db/types";
 
 export const SESSION_COOKIE = "tz_session";
 const SESSION_DAYS = 30;
@@ -20,23 +20,20 @@ async function isHttps(): Promise<boolean> {
   return (h.get("origin") ?? h.get("referer") ?? "").startsWith("https://");
 }
 
-/** Create a session for the user and set the session cookie. Server Actions / Route Handlers only. */
+/** Create a session for the user and set the session cookie. */
 export async function createSession(userId: number): Promise<void> {
   const token = crypto.randomBytes(32).toString("base64url");
   const expires = new Date(Date.now() + SESSION_DAYS * 86_400_000);
   const h = await headers();
   const db = await getDb();
-  await db
-    .insertInto("sessions")
-    .values({
-      id: hashToken(token),
-      user_id: userId,
-      expires_at: expires.toISOString(),
-      ip: (h.get("x-forwarded-for") ?? "").split(",")[0].trim().slice(0, 64) || null,
-      user_agent: (h.get("user-agent") ?? "").slice(0, 255) || null,
-      created_at: now(),
-    })
-    .execute();
+  await db.sessions.insertOne({
+    id: hashToken(token),
+    user_id: userId,
+    expires_at: expires.toISOString(),
+    ip: (h.get("x-forwarded-for") ?? "").split(",")[0].trim().slice(0, 64) || null,
+    user_agent: (h.get("user-agent") ?? "").slice(0, 255) || null,
+    created_at: now(),
+  });
   (await cookies()).set(SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
@@ -51,44 +48,28 @@ export async function destroySession(): Promise<void> {
   const token = jar.get(SESSION_COOKIE)?.value;
   if (token) {
     const db = await getDb();
-    await db.deleteFrom("sessions").where("id", "=", hashToken(token)).execute();
+    await db.sessions.deleteOne({ id: hashToken(token) });
   }
   jar.delete(SESSION_COOKIE);
 }
 
 export async function destroyAllSessions(userId: number): Promise<void> {
   const db = await getDb();
-  await db.deleteFrom("sessions").where("user_id", "=", userId).execute();
+  await db.sessions.deleteMany({ user_id: userId });
 }
 
-/** The signed-in user for the current request, or null. Deduplicated per request. */
+/** The signed-in user for the current request, or null. */
 export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!token) return null;
   const db = await getDb();
-  const row = await db
-    .selectFrom("sessions")
-    .innerJoin("users", "users.id", "sessions.user_id")
-    .select([
-      "users.id",
-      "users.name",
-      "users.email",
-      "users.role",
-      "users.status",
-      "users.plan_id",
-      "users.plan_expires_at",
-      "users.stripe_customer_id",
-      "users.stripe_subscription_id",
-      "users.created_at",
-      "users.updated_at",
-      "sessions.expires_at as session_expires_at",
-    ])
-    .where("sessions.id", "=", hashToken(token))
-    .executeTakeFirst();
-  if (!row || row.session_expires_at < now() || row.status !== "active") return null;
-  const { session_expires_at: _expires, ...user } = row;
-  void _expires;
-  return user;
+  const session = await db.sessions.findOne({ id: hashToken(token) });
+  if (!session || session.expires_at < now()) return null;
+  const user = await db.users.findOne({ id: session.user_id });
+  if (!user || user.status !== "active") return null;
+  const { password_hash: _, ...safe } = user;
+  void _;
+  return safe;
 });
 
 export async function requireUser(next = "/account"): Promise<SessionUser> {
@@ -104,7 +85,6 @@ export async function requireAdmin(): Promise<SessionUser> {
   return user;
 }
 
-/** For Server Actions: throws instead of redirecting so the action fails loudly. */
 export async function assertAdmin(): Promise<SessionUser> {
   const user = await getCurrentUser();
   if (!user || user.role !== "admin") throw new Error("Unauthorized");
@@ -113,6 +93,7 @@ export async function assertAdmin(): Promise<SessionUser> {
 
 export async function cleanupExpiredSessions(): Promise<void> {
   const db = await getDb();
-  await db.deleteFrom("sessions").where("expires_at", "<", now()).execute();
-  await db.deleteFrom("password_resets").where("expires_at", "<", now()).execute();
+  const ts = now();
+  await db.sessions.deleteMany({ expires_at: { $lt: ts } });
+  await db.password_resets.deleteMany({ expires_at: { $lt: ts } });
 }
