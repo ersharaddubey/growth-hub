@@ -14,10 +14,9 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "kysely": "^0.29.6",
     "lucide-react": "^1.57.0",
     "marked": "^18.1.1",
-    "mysql2": "^3.24.6",
+    "mongodb": "^6.12.0",
     "next": "16.4.6",
     "nodemailer": "^10.6.2",
     "react": "19.3.0",
@@ -38,7 +37,7 @@
     "tailwindcss": "^4",
     "typescript": "^5"
   },
-  "description": "Queuezen - social media scheduler SaaS built with Next.js",
+  "description": "Queuezen - social media scheduler SaaS built with Next.js (MongoDB only)",
   "engines": {
     "node": ">=20.9.0"
   }

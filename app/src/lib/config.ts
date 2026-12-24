@@ -4,27 +4,16 @@ import path from "node:path";
 
 /**
  * Runtime configuration written by the web installer.
- *
- * Stored in `storage/config.json` so buyers never have to edit files by hand.
- * Every value can be overridden with environment variables (useful for Docker
- * and platforms with a read-only filesystem).
+ * Database: MongoDB only (MySQL and SQLite removed).
  */
 
-export type DbConfig =
-  | {
-      driver: "mysql";
-      host: string;
-      port: number;
-      user: string;
-      password: string;
-      database: string;
-      /** Use TLS (required by most cloud databases such as TiDB, PlanetScale, Aiven). */
-      ssl?: boolean;
-    }
-  | {
-      driver: "sqlite";
-      file: string;
-    };
+export type DbConfig = {
+  driver: "mongodb";
+  /** Full MongoDB connection URI, e.g. mongodb://user:pass@host:27017/queuezen */
+  uri: string;
+  /** Database name (optional override if not in the URI path). */
+  database?: string;
+};
 
 export interface AppConfig {
   db: DbConfig;
@@ -44,49 +33,21 @@ export function storagePath(...parts: string[]): string {
 const CONFIG_FILE = () => storagePath("config.json");
 const LOCK_FILE = () => storagePath("installed.lock");
 
-const truthy = (value: string | undefined | null) => ["1", "true", "yes", "required"].includes((value ?? "").toLowerCase());
-
-/** Parse mysql://user:password@host:port/database?ssl=true (the format cloud providers hand out). */
-function dbFromUrl(url: string): DbConfig | null {
-  try {
-    const u = new URL(url);
-    if (u.protocol !== "mysql:" && u.protocol !== "mariadb:") return null;
-    const sslParam = u.searchParams.get("ssl") ?? u.searchParams.get("sslmode") ?? u.searchParams.get("ssl-mode");
-    return {
-      driver: "mysql",
-      host: u.hostname,
-      port: Number(u.port || 3306),
-      user: decodeURIComponent(u.username),
-      password: decodeURIComponent(u.password),
-      database: decodeURIComponent(u.pathname.replace(/^\//, "")) || "queuezen",
-      ssl: sslParam ? truthy(sslParam) || sslParam.toLowerCase().startsWith("verify") : truthy(process.env.DB_SSL),
-    };
-  } catch {
+function dbFromEnv(): DbConfig | null {
+  const uri =
+    process.env.MONGODB_URI ||
+    process.env.DATABASE_URL ||
+    process.env.MONGO_URL ||
+    "";
+  if (!uri) return null;
+  if (!uri.startsWith("mongodb://") && !uri.startsWith("mongodb+srv://")) {
     return null;
   }
-}
-
-function dbFromEnv(): DbConfig | null {
-  if (process.env.DATABASE_URL) {
-    const fromUrl = dbFromUrl(process.env.DATABASE_URL);
-    if (fromUrl) return fromUrl;
-  }
-  const driver = process.env.DB_DRIVER;
-  if (driver === "mysql") {
-    return {
-      driver: "mysql",
-      host: process.env.DB_HOST || "127.0.0.1",
-      port: Number(process.env.DB_PORT || 3306),
-      user: process.env.DB_USER || "root",
-      password: process.env.DB_PASSWORD || "",
-      database: process.env.DB_NAME || "queuezen",
-      ssl: truthy(process.env.DB_SSL),
-    };
-  }
-  if (driver === "sqlite") {
-    return { driver: "sqlite", file: process.env.DB_FILE || "database.sqlite" };
-  }
-  return null;
+  return {
+    driver: "mongodb",
+    uri,
+    database: process.env.DB_NAME || process.env.MONGODB_DB || undefined,
+  };
 }
 
 let cached: AppConfig | null = null;
@@ -97,24 +58,25 @@ export function readConfig(): AppConfig | null {
   try {
     fileConfig = JSON.parse(fs.readFileSync(CONFIG_FILE(), "utf8"));
   } catch {
-    // No config yet: the app is not installed.
+    // No config yet
   }
-  const db = dbFromEnv() ?? fileConfig.db;
-  if (!db) return null;
+  const db = dbFromEnv() ?? (fileConfig.db as DbConfig | undefined);
+  if (!db || db.driver !== "mongodb" || !db.uri) return null;
   cached = { db, installedAt: fileConfig.installedAt ?? "" };
   return cached;
 }
 
 export function writeConfig(config: AppConfig): void {
   fs.mkdirSync(storageDir(), { recursive: true });
-  // Keep keys written by other parts of the app (e.g. the generated appSecret for stored tokens).
   let existing: Record<string, unknown> = {};
   try {
     existing = JSON.parse(fs.readFileSync(CONFIG_FILE(), "utf8"));
   } catch {
-    // No config yet.
+    // No config yet
   }
-  fs.writeFileSync(CONFIG_FILE(), JSON.stringify({ ...existing, ...config }, null, 2), { mode: 0o600 });
+  fs.writeFileSync(CONFIG_FILE(), JSON.stringify({ ...existing, ...config }, null, 2), {
+    mode: 0o600,
+  });
   cached = null;
 }
 
@@ -129,4 +91,3 @@ export function markInstalled(): void {
 export function isDemoMode(): boolean {
   return process.env.DEMO_MODE === "true";
 }
-
