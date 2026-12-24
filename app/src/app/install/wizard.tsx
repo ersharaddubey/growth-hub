@@ -3,10 +3,9 @@
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import Link from "next/link";
 import { CircleCheck, CircleX, Database, Globe, ShieldCheck } from "lucide-react";
-import { Segmented } from "@/components/ui/segmented";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Checkbox, Field, Input } from "@/components/ui/field";
+import { Field, Input } from "@/components/ui/field";
 import { cn } from "@/lib/utils";
 import { runInstall, testDatabase, type InstallResult } from "./actions";
 
@@ -18,9 +17,8 @@ export interface Requirement {
 
 const STEPS = ["Requirements", "Database", "Site & admin"] as const;
 
-export function InstallWizard({ requirements, sqliteSupported }: { requirements: Requirement[]; sqliteSupported: boolean }) {
+export function InstallWizard({ requirements }: { requirements: Requirement[]; sqliteSupported?: boolean }) {
   const [step, setStep] = useState(0);
-  const [driver, setDriver] = useState<"mysql" | "sqlite">("mysql");
   const [result, setResult] = useState<InstallResult | null>(null);
   const [dbOk, setDbOk] = useState(false);
   const [done, setDone] = useState(false);
@@ -28,7 +26,6 @@ export function InstallWizard({ requirements, sqliteSupported }: { requirements:
   const formRef = useRef<HTMLFormElement>(null);
   const [siteUrl, setSiteUrl] = useState("");
   useEffect(() => {
-    // Suggest the address the installer is being viewed on.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setSiteUrl((current) => current || window.location.origin);
   }, []);
@@ -92,7 +89,6 @@ export function InstallWizard({ requirements, sqliteSupported }: { requirements:
         ))}
       </ol>
 
-      {/* Step 1: requirements */}
       <div hidden={step !== 0}>
         <Card title="Server requirements" icon={<ShieldCheck className="size-5" />}>
           <ul className="space-y-3">
@@ -123,62 +119,31 @@ export function InstallWizard({ requirements, sqliteSupported }: { requirements:
         </Card>
       </div>
 
-      {/* Step 2: database */}
       <div hidden={step !== 1}>
-        <Card title="Database" icon={<Database className="size-5" />}>
-          <Segmented
-            label="Database type"
-            value={driver}
-            onChange={(v) => {
-              setDriver(v);
-              setDbOk(false);
-              setResult(null);
-            }}
-            options={[
-              { value: "mysql", label: "MySQL / MariaDB" },
-              { value: "sqlite", label: "SQLite (no server needed)" },
-            ]}
-          />
-          <input type="hidden" name="driver" value={driver} />
-          {driver === "mysql" ? (
-            <div className="mt-5 grid gap-4 sm:grid-cols-[1fr_120px]">
-              <Field label="Host" htmlFor="host">
-                <Input id="host" name="host" defaultValue="127.0.0.1" required={step === 1} onChange={() => setDbOk(false)} />
-              </Field>
-              <Field label="Port" htmlFor="port">
-                <Input id="port" name="port" type="number" defaultValue={3306} required={step === 1} onChange={() => setDbOk(false)} />
-              </Field>
-              <Field label="Database name" htmlFor="database" className="sm:col-span-2" hint="Create an empty database first (e.g. in cPanel → MySQL Databases).">
-                <Input id="database" name="database" required={step === 1} onChange={() => setDbOk(false)} />
-              </Field>
-              <Field label="Username" htmlFor="user">
-                <Input id="user" name="user" autoComplete="off" required={step === 1} onChange={() => setDbOk(false)} />
-              </Field>
-              <Field label="Password" htmlFor="db-password">
-                <Input id="db-password" name="password" type="password" autoComplete="off" onChange={() => setDbOk(false)} />
-              </Field>
-              <Checkbox
-                name="ssl"
-                label="Use SSL (required by cloud databases such as TiDB Cloud, Aiven or DigitalOcean)"
-                className="sm:col-span-2"
+        <Card title="Database (MongoDB)" icon={<Database className="size-5" />}>
+          <input type="hidden" name="driver" value="mongodb" />
+          <Alert tone="info" className="mb-5">
+            This app uses <strong>MongoDB only</strong>. MySQL and SQLite support have been removed.
+          </Alert>
+          <div className="grid gap-4">
+            <Field
+              label="MongoDB connection URI"
+              htmlFor="uri"
+              hint="Examples: mongodb://127.0.0.1:27017/queuezen · mongodb+srv://user:pass@cluster.mongodb.net/queuezen"
+            >
+              <Input
+                id="uri"
+                name="uri"
+                placeholder="mongodb://127.0.0.1:27017/queuezen"
+                required={step === 1}
+                autoComplete="off"
                 onChange={() => setDbOk(false)}
               />
-            </div>
-          ) : (
-            <div className="mt-5 space-y-4">
-              {!sqliteSupported ? (
-                <Alert tone="warning">SQLite needs Node.js 22.13 or newer. Choose MySQL or upgrade Node.js.</Alert>
-              ) : (
-                <Alert tone="info">
-                  SQLite stores everything in one file inside the storage folder. Ideal for small sites and testing. Use MySQL for
-                  high-traffic sites.
-                </Alert>
-              )}
-              <Field label="Database file name" htmlFor="file">
-                <Input id="file" name="file" defaultValue="database.sqlite" required={step === 1} />
-              </Field>
-            </div>
-          )}
+            </Field>
+            <Field label="Database name (optional)" htmlFor="database" hint="Overrides the database name in the URI path if set.">
+              <Input id="database" name="database" placeholder="queuezen" onChange={() => setDbOk(false)} />
+            </Field>
+          </div>
           {result && step === 1 ? (
             <Alert tone={result.ok ? "success" : "error"} className="mt-5">
               {result.message}
@@ -206,7 +171,6 @@ export function InstallWizard({ requirements, sqliteSupported }: { requirements:
         </Card>
       </div>
 
-      {/* Step 3: site + admin */}
       <div hidden={step !== 2}>
         <Card title="Site and administrator" icon={<Globe className="size-5" />}>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -229,8 +193,8 @@ export function InstallWizard({ requirements, sqliteSupported }: { requirements:
             <Field label="Admin email" htmlFor="admin_email">
               <Input id="admin_email" name="admin_email" type="email" required={step === 2} autoComplete="email" />
             </Field>
-            <Field label="Admin password" htmlFor="admin_password" hint="At least 8 characters." className="sm:col-span-2">
-              <Input id="admin_password" name="admin_password" type="password" minLength={8} required={step === 2} autoComplete="new-password" />
+            <Field label="Admin password" htmlFor="admin_password" className="sm:col-span-2" hint="At least 8 characters.">
+              <Input id="admin_password" name="admin_password" type="password" required={step === 2} minLength={8} autoComplete="new-password" />
             </Field>
           </div>
           {result && step === 2 ? (
@@ -238,12 +202,12 @@ export function InstallWizard({ requirements, sqliteSupported }: { requirements:
               {result.message}
             </Alert>
           ) : null}
-          <div className="mt-6 flex justify-between gap-3">
+          <div className="mt-6 flex flex-wrap justify-between gap-3">
             <Button variant="ghost" onClick={() => setStep(1)}>
               Back
             </Button>
             <Button disabled={pending} onClick={() => run(runInstall, () => setDone(true))}>
-              {pending ? "Installing…" : "Install now"}
+              {pending ? "Installing…" : "Install"}
             </Button>
           </div>
         </Card>
@@ -254,14 +218,14 @@ export function InstallWizard({ requirements, sqliteSupported }: { requirements:
 
 function Card({ title, icon, children }: { title?: string; icon?: ReactNode; children: ReactNode }) {
   return (
-    <section className="rounded-2xl border border-line bg-surface p-6 shadow-[0_24px_48px_-24px_rgb(0_0_0/0.18)] sm:p-8">
+    <div className="rounded-2xl border border-line bg-surface p-6 shadow-sm">
       {title ? (
-        <h2 className="mb-5 flex items-center gap-2.5 text-lg font-bold">
-          <span className="text-primary">{icon}</span>
+        <div className="mb-5 flex items-center gap-2 text-lg font-semibold">
+          {icon}
           {title}
-        </h2>
+        </div>
       ) : null}
       {children}
-    </section>
+    </div>
   );
 }
