@@ -1,103 +1,222 @@
 import "server-only";
-import path from "node:path";
-import { Kysely, MysqlDialect, SqliteDialect, type Dialect } from "kysely";
-import { Migrator } from "kysely/migration";
-import { readConfig, storagePath, type DbConfig } from "../config";
+import { MongoClient, type Db, type Collection, type Document } from "mongodb";
+import { readConfig, type DbConfig } from "../config";
 import { bootstrapFromEnv } from "./bootstrap";
-import { migrationProvider } from "./migrations";
-import { openSqlite } from "./sqlite";
-import type { Database } from "./schema";
+import { ensureIndexes } from "./indexes";
+import type {
+  SettingsDoc,
+  UserDoc,
+  SessionDoc,
+  PasswordResetDoc,
+  PlanDoc,
+  PaymentDoc,
+  PageDoc,
+  ContactMessageDoc,
+  LanguageDoc,
+  TranslationDoc,
+  BlogPostDoc,
+  WorkspaceDoc,
+  WorkspaceMemberDoc,
+  WorkspaceInviteDoc,
+  ChannelDoc,
+  PostDoc,
+  PostTargetDoc,
+  MediaFolderDoc,
+  MediaDoc,
+  RssFeedDoc,
+  RssItemDoc,
+  ShortLinkDoc,
+  LinkClicksDailyDoc,
+  PostMetricsDoc,
+  PlatformUsageDailyDoc,
+  ApprovalLinkDoc,
+  PostCommentDoc,
+  PostAttemptDoc,
+  ApiKeyDoc,
+  UsageMonthlyDoc,
+  NotifyChannelDoc,
+  AlertLogDoc,
+  ConnectSessionDoc,
+  MastodonAppDoc,
+  DataDeletionRequestDoc,
+} from "./types";
 
 export type { Database } from "./schema";
+export * from "./types";
+
+export interface Collections {
+  settings: Collection<SettingsDoc>;
+  users: Collection<UserDoc>;
+  sessions: Collection<SessionDoc>;
+  password_resets: Collection<PasswordResetDoc>;
+  plans: Collection<PlanDoc>;
+  payments: Collection<PaymentDoc>;
+  pages: Collection<PageDoc>;
+  contact_messages: Collection<ContactMessageDoc>;
+  languages: Collection<LanguageDoc>;
+  translations: Collection<TranslationDoc>;
+  blog_posts: Collection<BlogPostDoc>;
+  workspaces: Collection<WorkspaceDoc>;
+  workspace_members: Collection<WorkspaceMemberDoc>;
+  workspace_invites: Collection<WorkspaceInviteDoc>;
+  channels: Collection<ChannelDoc>;
+  posts: Collection<PostDoc>;
+  post_targets: Collection<PostTargetDoc>;
+  media_folders: Collection<MediaFolderDoc>;
+  media: Collection<MediaDoc>;
+  rss_feeds: Collection<RssFeedDoc>;
+  rss_items: Collection<RssItemDoc>;
+  short_links: Collection<ShortLinkDoc>;
+  link_clicks_daily: Collection<LinkClicksDailyDoc>;
+  post_metrics: Collection<PostMetricsDoc>;
+  platform_usage_daily: Collection<PlatformUsageDailyDoc>;
+  approval_links: Collection<ApprovalLinkDoc>;
+  post_comments: Collection<PostCommentDoc>;
+  post_attempts: Collection<PostAttemptDoc>;
+  api_keys: Collection<ApiKeyDoc>;
+  usage_monthly: Collection<UsageMonthlyDoc>;
+  notify_channels: Collection<NotifyChannelDoc>;
+  alert_log: Collection<AlertLogDoc>;
+  connect_sessions: Collection<ConnectSessionDoc>;
+  mastodon_apps: Collection<MastodonAppDoc>;
+  data_deletion_requests: Collection<DataDeletionRequestDoc>;
+  counters: Collection<{ _id: string; seq: number }>;
+}
 
 interface DbState {
-  db: Kysely<Database>;
-  driver: DbConfig["driver"];
-  migrated: Promise<void> | null;
+  client: MongoClient;
+  db: Db;
+  collections: Collections;
+  ready: Promise<void> | null;
 }
 
-// Survive hot reloads in development without opening new pools.
-const globalForDb = globalThis as unknown as { __queuezenDb?: DbState; __queuezenDbInit?: Promise<DbState> };
+const globalForDb = globalThis as unknown as {
+  __queuezenMongo?: DbState;
+  __queuezenMongoInit?: Promise<DbState>;
+};
 
-export function sqliteFilePath(file: string): string {
-  return path.isAbsolute(file) ? file : storagePath(file);
-}
-
-export async function createDialect(config: DbConfig): Promise<Dialect> {
-  if (config.driver === "mysql") {
-    const { createPool } = await import("mysql2");
-    return new MysqlDialect({
-      pool: createPool({
-        host: config.host,
-        port: config.port,
-        user: config.user,
-        password: config.password,
-        database: config.database,
-        // Serverless platforms run many short-lived instances; keep each pool small there.
-        connectionLimit: process.env.VERCEL ? 3 : 10,
-        charset: "utf8mb4",
-        ssl: config.ssl ? { minVersion: "TLSv1.2", rejectUnauthorized: true } : undefined,
-      }),
-    });
+function dbNameFromUri(uri: string, override?: string): string {
+  if (override) return override;
+  try {
+    const u = new URL(uri);
+    const name = u.pathname.replace(/^\//, "").split("?")[0];
+    return name || "queuezen";
+  } catch {
+    return "queuezen";
   }
-  return new SqliteDialect({ database: openSqlite(sqliteFilePath(config.file)) });
 }
 
-export async function migrateToLatest(db: Kysely<Database>): Promise<void> {
-  const migrator = new Migrator({ db, provider: migrationProvider });
-  const { error } = await migrator.migrateToLatest();
-  if (error) throw error;
+function bindCollections(db: Db): Collections {
+  const col = <T extends Document>(name: string) => db.collection<T>(name);
+  return {
+    settings: col<SettingsDoc>("settings"),
+    users: col<UserDoc>("users"),
+    sessions: col<SessionDoc>("sessions"),
+    password_resets: col<PasswordResetDoc>("password_resets"),
+    plans: col<PlanDoc>("plans"),
+    payments: col<PaymentDoc>("payments"),
+    pages: col<PageDoc>("pages"),
+    contact_messages: col<ContactMessageDoc>("contact_messages"),
+    languages: col<LanguageDoc>("languages"),
+    translations: col<TranslationDoc>("translations"),
+    blog_posts: col<BlogPostDoc>("blog_posts"),
+    workspaces: col<WorkspaceDoc>("workspaces"),
+    workspace_members: col<WorkspaceMemberDoc>("workspace_members"),
+    workspace_invites: col<WorkspaceInviteDoc>("workspace_invites"),
+    channels: col<ChannelDoc>("channels"),
+    posts: col<PostDoc>("posts"),
+    post_targets: col<PostTargetDoc>("post_targets"),
+    media_folders: col<MediaFolderDoc>("media_folders"),
+    media: col<MediaDoc>("media"),
+    rss_feeds: col<RssFeedDoc>("rss_feeds"),
+    rss_items: col<RssItemDoc>("rss_items"),
+    short_links: col<ShortLinkDoc>("short_links"),
+    link_clicks_daily: col<LinkClicksDailyDoc>("link_clicks_daily"),
+    post_metrics: col<PostMetricsDoc>("post_metrics"),
+    platform_usage_daily: col<PlatformUsageDailyDoc>("platform_usage_daily"),
+    approval_links: col<ApprovalLinkDoc>("approval_links"),
+    post_comments: col<PostCommentDoc>("post_comments"),
+    post_attempts: col<PostAttemptDoc>("post_attempts"),
+    api_keys: col<ApiKeyDoc>("api_keys"),
+    usage_monthly: col<UsageMonthlyDoc>("usage_monthly"),
+    notify_channels: col<NotifyChannelDoc>("notify_channels"),
+    alert_log: col<AlertLogDoc>("alert_log"),
+    connect_sessions: col<ConnectSessionDoc>("connect_sessions"),
+    mastodon_apps: col<MastodonAppDoc>("mastodon_apps"),
+    data_deletion_requests: col<DataDeletionRequestDoc>("data_deletion_requests"),
+    counters: col<{ _id: string; seq: number }>("counters"),
+  };
 }
 
-export async function getDb(): Promise<Kysely<Database>> {
-  let state = globalForDb.__queuezenDb;
+export async function connectMongo(config: DbConfig): Promise<{ client: MongoClient; db: Db }> {
+  const client = new MongoClient(config.uri, {
+    maxPoolSize: process.env.VERCEL ? 5 : 20,
+    serverSelectionTimeoutMS: 10_000,
+  });
+  await client.connect();
+  const name = dbNameFromUri(config.uri, config.database);
+  const db = client.db(name);
+  await db.command({ ping: 1 });
+  return { client, db };
+}
+
+/** Next auto-increment id for a collection (atomic). */
+export async function nextId(collections: Collections, name: string): Promise<number> {
+  const result = await collections.counters.findOneAndUpdate(
+    { _id: name },
+    { $inc: { seq: 1 } },
+    { upsert: true, returnDocument: "after" },
+  );
+  return result?.seq ?? 1;
+}
+
+export async function getDb(): Promise<Collections> {
+  let state = globalForDb.__queuezenMongo;
   if (!state) {
-    // Concurrent first requests share one initialisation, so they can't open two
-    // connections and run the migrations twice at the same time.
     const config = readConfig();
     if (!config) throw new Error("Queuezen is not installed. Open /install to finish setup.");
-    globalForDb.__queuezenDbInit ??= createDialect(config.db)
-      .then((dialect) => {
-        const created: DbState = { db: new Kysely<Database>({ dialect }), driver: config.db.driver, migrated: null };
-        globalForDb.__queuezenDb = created;
+    globalForDb.__queuezenMongoInit ??= connectMongo(config.db)
+      .then(({ client, db }) => {
+        const created: DbState = {
+          client,
+          db,
+          collections: bindCollections(db),
+          ready: null,
+        };
+        globalForDb.__queuezenMongo = created;
         return created;
       })
       .finally(() => {
-        globalForDb.__queuezenDbInit = undefined;
+        globalForDb.__queuezenMongoInit = undefined;
       });
-    state = await globalForDb.__queuezenDbInit;
+    state = await globalForDb.__queuezenMongoInit;
   }
-  if (!state.migrated) {
-    const db = state.db;
-    state.migrated = migrateToLatest(db)
-      // Never seed from a `next build` worker: it can be killed mid-transaction, and
-      // the build machine's env (DEMO_SEED on Vercel) is meant for the running site.
-      .then(() => (isBuildPhase() ? undefined : bootstrapFromEnv(db)))
+  if (!state.ready) {
+    state.ready = ensureIndexes(state.collections)
+      .then(() => (isBuildPhase() ? undefined : bootstrapFromEnv(state.collections)))
       .catch((err) => {
-        state.migrated = null;
+        state.ready = null;
         throw err;
       });
   }
-  await state.migrated;
-  return state.db;
+  await state.ready;
+  return state.collections;
 }
 
-/** True inside `next build` (page data collection and static generation workers). */
+/** True inside `next build`. */
 export function isBuildPhase(): boolean {
   return process.env.NEXT_PHASE === "phase-production-build";
 }
 
-export function dbDriver(): DbConfig["driver"] | null {
-  return globalForDb.__queuezenDb?.driver ?? readConfig()?.db.driver ?? null;
+export function dbDriver(): "mongodb" | null {
+  return globalForDb.__queuezenMongo ? "mongodb" : readConfig()?.db.driver ?? null;
 }
 
-/** Drop the cached connection, e.g. after the installer writes a new config. */
 export async function resetDb(): Promise<void> {
-  const state = globalForDb.__queuezenDb;
-  globalForDb.__queuezenDb = undefined;
-  await state?.db.destroy().catch(() => undefined);
+  const state = globalForDb.__queuezenMongo;
+  globalForDb.__queuezenMongo = undefined;
+  await state?.client.close().catch(() => undefined);
 }
 
 export const now = () => new Date().toISOString();
-
 export const today = () => new Date().toISOString().slice(0, 10);
