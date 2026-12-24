@@ -1,66 +1,60 @@
 import "server-only";
-import type { Kysely } from "kysely";
 import { hashPassword, verifyPassword } from "../auth/password";
 import { isDemoMode } from "../config";
-import { seedDemoLanguages } from "./demo-languages";
-import { seedDemoData } from "./demo-seed";
-import type { Database } from "./schema";
+import type { Collections } from "./index";
+import { nextId, now } from "./index";
 
 /**
- * Headless setup for platforms where the web installer can't run (Vercel,
- * Docker, CI). Runs once per server instance, right after migrations.
- *
- *   ADMIN_EMAIL / ADMIN_PASSWORD / ADMIN_NAME  create (or promote) an administrator
- *   DEMO_SEED=true                             fill an empty database with sample data and
- *                                              install the bundled language packs, if present
+ * Headless setup for platforms where the web installer can't run.
+ * ADMIN_EMAIL / ADMIN_PASSWORD / ADMIN_NAME  create (or promote) an administrator
+ * DEMO_SEED=true                             sample data (hook left for later)
  */
-export async function bootstrapFromEnv(db: Kysely<Database>): Promise<void> {
-  await ensureAdminFromEnv(db);
+export async function bootstrapFromEnv(collections: Collections): Promise<void> {
+  await ensureAdminFromEnv(collections);
   if (process.env.DEMO_SEED === "true") {
-    await seedDemoData(db);
-    await seedDemoLanguages(db);
+    // Demo seed modules still expect the old Kysely API — skip until ported.
+    console.warn("[bootstrap] DEMO_SEED requested but demo seed is not yet ported to MongoDB.");
   }
 }
 
-async function ensureAdminFromEnv(db: Kysely<Database>): Promise<void> {
+async function ensureAdminFromEnv(c: Collections): Promise<void> {
   const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
   const password = process.env.ADMIN_PASSWORD;
   if (!email || !password || password.length < 8) return;
 
-  const ts = new Date().toISOString();
-  const existing = await db.selectFrom("users").select(["id", "role", "status", "password_hash"]).where("email", "=", email).executeTakeFirst();
+  const ts = now();
+  const existing = await c.users.findOne({ email });
   if (!existing) {
     try {
-      await db
-        .insertInto("users")
-        .values({
-          name: process.env.ADMIN_NAME?.trim() || "Administrator",
-          email,
-          password_hash: await hashPassword(password),
-          role: "admin",
-          status: "active",
-          plan_id: null,
-          plan_expires_at: null,
-          stripe_customer_id: null,
-          stripe_subscription_id: null,
-          created_at: ts,
-          updated_at: ts,
-        })
-        .execute();
+      const id = await nextId(c, "users");
+      await c.users.insertOne({
+        id,
+        name: process.env.ADMIN_NAME?.trim() || "Administrator",
+        email,
+        password_hash: await hashPassword(password),
+        role: "admin",
+        status: "active",
+        plan_id: null,
+        plan_expires_at: null,
+        stripe_customer_id: null,
+        stripe_subscription_id: null,
+        created_at: ts,
+        updated_at: ts,
+      });
     } catch {
-      // Another instance created the account at the same moment.
+      // Race: another instance created the account.
     }
     return;
   }
 
-  const updates: { role?: "admin"; status?: "active"; password_hash?: string; updated_at?: string } = {};
+  const updates: Record<string, unknown> = {};
   if (existing.role !== "admin") updates.role = "admin";
   if (existing.status !== "active") updates.status = "active";
-  // On a public demo the advertised password must always work.
   if (isDemoMode() && !(await verifyPassword(password, existing.password_hash))) {
     updates.password_hash = await hashPassword(password);
   }
   if (Object.keys(updates).length) {
-    await db.updateTable("users").set({ ...updates, updated_at: ts }).where("id", "=", existing.id).execute();
+    updates.updated_at = ts;
+    await c.users.updateOne({ id: existing.id }, { $set: updates });
   }
 }
