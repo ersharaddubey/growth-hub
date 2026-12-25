@@ -699,7 +699,7 @@ export const PLATFORM_CAPABILITIES: Record<Platform, PlatformCapabilities> = {
       accessTtl: 30 * 86_400,
       refresh: "rotating",
       refreshLeadDays: 5,
-      scopes: ["user_accounts:read", "boards:read", "boards:write", "pins:read", "pins:write"],
+      scopes: ["user_accounts:read", "boards:read", "pins:read", "pins:write"],
       reviewRequired: true,
       review: "Pinterest API access requires an approved app. Trial access creates sandbox Pins visible only to their creator; Standard access is required for public customer publishing.",
       console: "https://developers.pinterest.com/apps/",
