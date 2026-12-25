@@ -41,7 +41,6 @@ import type {
   DataDeletionRequestDoc,
 } from "./types";
 
-export type { Database } from "./schema";
 export * from "./types";
 
 export interface Collections {
