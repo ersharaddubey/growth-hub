@@ -2,7 +2,7 @@ import "server-only";
 import { channelQuota, saveConnectedAccount } from "@/lib/channels";
 import { isDemoMode } from "@/lib/config";
 import { createOAuthState, createPkcePair, OAUTH_COOKIE, OAUTH_STATE_TTL_MS, sealOAuthCookie } from "@/lib/oauth-state";
-import type { Entitlements } from "@/lib/plans";
+import type { Entitlements } from "@/lib/entitlements";
 import { getSettings } from "@/lib/settings";
 import { getWorkspaceEntitlements, type WorkspaceRecord } from "@/lib/workspaces";
 import { isPlatform } from "@/social/normalize";

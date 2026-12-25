@@ -2,7 +2,6 @@ import Link from "next/link";
 import { ArrowRight, Check } from "lucide-react";
 import { buttonClass } from "@/components/ui/button";
 import type { Translator } from "@/lib/i18n/messages";
-import { cn } from "@/lib/utils";
 import { HeroMockup } from "./hero-mockup";
 
 export function Hero({ t, title, subtitle, signedIn, locale }: { t: Translator; title: string; subtitle: string; signedIn: boolean; locale: string }) {
@@ -37,12 +36,9 @@ export function Hero({ t, title, subtitle, signedIn, locale }: { t: Translator; 
           <p className="mx-auto mt-6 max-w-[54ch] animate-tz-rise text-lg leading-relaxed text-muted [animation-delay:160ms] motion-reduce:animate-none lg:mx-0">{subtitle}</p>
 
           <div className="mt-9 flex animate-tz-rise flex-wrap justify-center gap-3 [animation-delay:240ms] motion-reduce:animate-none lg:justify-start">
-            <Link href={signedIn ? "/dashboard" : "/register"} className={buttonClass("primary", "lg", "group shadow-lg shadow-primary/30")}>
-              {signedIn ? t("nav.dashboard") : t("home.ctaStart")}
+            <Link href={signedIn ? "/dashboard" : "/login"} className={buttonClass("primary", "lg", "group shadow-lg shadow-primary/30")}>
+              {signedIn ? t("nav.dashboard") : t("nav.signIn")}
               <ArrowRight aria-hidden className="transition-transform group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5" />
-            </Link>
-            <Link href="/pricing" className={buttonClass("outline", "lg")}>
-              {t("home.ctaPricing")}
             </Link>
           </div>
 
@@ -65,35 +61,4 @@ export function Hero({ t, title, subtitle, signedIn, locale }: { t: Translator; 
     </section>
   );
 }
-
-/** The benefits strip under the hero (Admin → Settings → Appearance → "Show the stats strip"). */
-export function ProofStrip({ t }: { t: Translator }) {
-  const stats: Array<[string, string]> = [
-    [t("home.stat1Value"), t("home.stat1Label")],
-    [t("home.stat2Value"), t("home.stat2Label")],
-    [t("home.stat3Value"), t("home.stat3Label")],
-    [t("home.stat4Value"), t("home.stat4Label")],
-  ];
-  return (
-    <section aria-label={t("home.statsLabel")} className="border-b border-line bg-surface">
-      <dl className="mx-auto grid max-w-7xl grid-cols-2 px-4 sm:px-6 md:grid-cols-4">
-        {stats.map(([value, label], i) => (
-          <div
-            key={label}
-            className={cn(
-              "flex flex-col-reverse gap-1 px-2 py-7 text-center sm:py-9",
-              i % 2 === 1 && "border-s border-line",
-              i >= 2 && "border-t border-line md:border-t-0",
-              i === 2 && "md:border-s",
-            )}
-          >
-            <dt className="text-sm text-muted">{label}</dt>
-            <dd className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
-              <bdi>{value}</bdi>
-            </dd>
-          </div>
-        ))}
-      </dl>
-    </section>
-  );
-}
+\n

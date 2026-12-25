@@ -6,11 +6,10 @@ import { Badge } from "@/components/ui/badge";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getDb } from "@/lib/db";
 import { countOwnerChannels } from "@/lib/channels";
-import { GATEWAY_LABELS } from "@/lib/payments";
-import { getAllPlans, getEntitlements, xLimit } from "@/lib/plans";
+import { getEntitlements, xLimit } from "@/lib/entitlements";
 import { getUsage } from "@/lib/usage";
 import { countSeats } from "@/lib/workspaces";
-import { formatDate, formatMoney } from "@/lib/utils";
+import { formatDate } from "@/lib/utils";
 import { UserForm } from "../user-form";
 
 export const metadata = { title: "Edit user" };
@@ -20,10 +19,8 @@ export default async function EditUserPage({ params, searchParams }: { params: P
   const db = await getDb();
   const user = await db.users.findOne({ id: Number(id) }, { projection: { _id: 0 } });
   if (!user) notFound();
-  const [me, plans, payments, workspaces, channelsUsed, seats, usage, entitlements] = await Promise.all([
+  const [me, workspaces, channelsUsed, seats, usage, entitlements] = await Promise.all([
     getCurrentUser(),
-    getAllPlans(),
-    db.payments.find({ user_id: user.id }, { projection: { _id: 0 } }).sort({ id: -1 }).limit(20).toArray(),
     db.workspace_members
       .aggregate<{ id: number; name: string; owner_id: number; is_personal: number; role: string }>([
         { $match: { user_id: user.id } },
@@ -67,19 +64,16 @@ export default async function EditUserPage({ params, searchParams }: { params: P
       {created ? <Alert tone="success" className="mb-4">User created.</Alert> : null}
       <UserForm
         isSelf={me?.id === user.id}
-        plans={plans.filter((p) => !p.is_free).map((p) => ({ id: p.id, name: p.name }))}
         user={{
           id: user.id,
           name: user.name,
           email: user.email,
           role: user.role,
           status: user.status,
-          planId: user.plan_id ?? 0,
-          planExpires: user.plan_expires_at ? user.plan_expires_at.slice(0, 10) : "",
         }}
       />
       <Card title="Workspaces and usage" className="mt-6 max-w-3xl">
-        <dl className="grid gap-4 text-sm sm:grid-cols-4">
+        <dl className="grid gap-4 text-sm sm:grid-cols-3">
           <div>
             <dt className="text-muted">Channels</dt>
             <dd className="mt-1 text-lg font-semibold tabular-nums">
@@ -104,13 +98,6 @@ export default async function EditUserPage({ params, searchParams }: { params: P
             <dt className="text-muted">Team seats</dt>
             <dd className="mt-1 text-lg font-semibold tabular-nums">
               {seats.toLocaleString("en-US")} <span className="text-sm font-normal text-muted">{limit(entitlements.maxMembers)}</span>
-            </dd>
-          </div>
-          <div>
-            <dt className="text-muted">Plan</dt>
-            <dd className="mt-1 text-lg font-semibold">{user.role === "admin" ? "Administrator" : (entitlements.plan?.name ?? "Free")}</dd>
-            <dd className="text-xs text-muted">
-              RSS: {entitlements.allowRss ? "yes" : "no"} · API: {entitlements.allowApi ? "yes" : "no"} · White label: {entitlements.allowWhiteLabel ? "yes" : "no"}
             </dd>
           </div>
         </dl>
@@ -142,36 +129,6 @@ export default async function EditUserPage({ params, searchParams }: { params: P
           </div>
         ) : (
           <p className="mt-4 text-sm text-muted">No workspaces yet (one is created on the first dashboard visit).</p>
-        )}
-      </Card>
-      <Card title="Payments" padded={false} className="mt-6 max-w-3xl">
-        {payments.length ? (
-          <Table minWidth={520}>
-            <thead>
-              <tr>
-                <Th>Date</Th>
-                <Th>Method</Th>
-                <Th>Amount</Th>
-                <Th>Status</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {payments.map((p) => (
-                <tr key={p.id}>
-                  <Td>{formatDate(p.created_at)}</Td>
-                  <Td>{GATEWAY_LABELS[p.provider]}</Td>
-                  <Td className="tabular-nums">{formatMoney(p.amount, p.currency)}</Td>
-                  <Td>
-                    <Badge tone={p.status === "paid" ? "success" : p.status === "pending" ? "warning" : "danger"} className="capitalize">
-                      {p.status}
-                    </Badge>
-                  </Td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
-        ) : (
-          <p className="p-5 text-sm text-muted">No payments.</p>
         )}
       </Card>
     </>

@@ -1,66 +1,9 @@
 import "server-only";
 import { cache } from "react";
-import { cookies } from "next/headers";
-import { getDb } from "../db";
-import type { Language } from "../db/types";
-import { getSettings, type Settings } from "../settings";
 import { interpolate, MESSAGES, type MessageKey, type TranslatableSetting, type Translator } from "./messages";
-
-export const LANG_COOKIE = "tz_lang";
+import type { Settings } from "../settings";
 
 type Dictionary = Record<string, string>;
-
-const globalForI18n = globalThis as unknown as {
-  __growthHubLanguages?: Language[];
-  __growthHubDictionaries?: Map<string, Dictionary>;
-  __growthHubI18nLoadedAt?: number;
-};
-
-/**
- * Translations are cached in memory. Saving in the admin clears the cache of the
- * process that handled the save; the TTL refreshes other processes (serverless
- * instances, PM2 clusters) shortly after.
- */
-const CACHE_TTL_MS = 60_000;
-
-function expireCache() {
-  const loadedAt = globalForI18n.__growthHubI18nLoadedAt;
-  if (loadedAt && Date.now() - loadedAt > CACHE_TTL_MS) clearI18nCache();
-  globalForI18n.__growthHubI18nLoadedAt ??= Date.now();
-}
-
-export async function getLanguages(): Promise<Language[]> {
-  expireCache();
-  if (globalForI18n.__growthHubLanguages) return globalForI18n.__growthHubLanguages;
-  const db = await getDb();
-  const rows = await db.languages.find({}, { projection: { _id: 0 } }).sort({ sort_order: 1, name: 1 }).toArray();
-  globalForI18n.__growthHubLanguages = rows;
-  return rows;
-}
-
-export async function getActiveLanguages(): Promise<Language[]> {
-  return (await getLanguages()).filter((l) => l.is_active === 1);
-}
-
-export async function getDictionary(code: string): Promise<Dictionary> {
-  expireCache();
-  const cacheMap = (globalForI18n.__growthHubDictionaries ??= new Map());
-  const hit = cacheMap.get(code);
-  if (hit) return hit;
-  const db = await getDb();
-  const rows = await db.translations.find({ lang: code }).toArray();
-  const dict: Dictionary = {};
-  for (const row of rows) if (row.value) dict[row.key] = row.value;
-  cacheMap.set(code, dict);
-  return dict;
-}
-
-export function clearI18nCache(): void {
-  globalForI18n.__growthHubLanguages = undefined;
-  globalForI18n.__growthHubDictionaries = undefined;
-  globalForI18n.__growthHubI18nLoadedAt = undefined;
-}
-
 export interface Locale {
   code: string;
   dir: "ltr" | "rtl";
@@ -68,34 +11,19 @@ export interface Locale {
   dictionary: Dictionary;
 }
 
-/** The visitor's language: their saved choice, else the site default. Deduplicated per request. */
-export const getLocale = cache(async (): Promise<Locale> => {
-  const [settings, languages, jar] = await Promise.all([getSettings(), getActiveLanguages(), cookies()]);
-  const wanted = jar.get(LANG_COOKIE)?.value;
-  const language =
-    languages.find((l) => l.code === wanted) ??
-    languages.find((l) => l.code === settings.default_language) ??
-    languages[0];
-  // English can have entries too: they override the built-in wording.
-  if (!language) return { code: "en", dir: "ltr", name: "English", dictionary: {} };
-  return { code: language.code, dir: language.direction, name: language.native_name, dictionary: await getDictionary(language.code) };
-});
+/** Single-owner installation: interface copy is English-only. */
+export const getLocale = cache(async (): Promise<Locale> => ({
+  code: "en", dir: "ltr", name: "English", dictionary: {},
+}));
 
 export async function getT(): Promise<Translator> {
-  const { dictionary } = await getLocale();
-  return (key: MessageKey, vars) => interpolate(dictionary[key] ?? MESSAGES[key], vars);
+  return (key: MessageKey, vars) => interpolate(MESSAGES[key], vars);
 }
 
-/** Interface strings for client components (English merged with the active translation). */
 export async function getClientMessages(): Promise<Record<string, string>> {
-  const { dictionary } = await getLocale();
-  const messages: Record<string, string> = { ...MESSAGES };
-  for (const key of Object.keys(MESSAGES)) if (dictionary[key]) messages[key] = dictionary[key];
-  return messages;
+  return { ...MESSAGES };
 }
 
-/** A setting's text in the visitor's language. */
 export async function localSetting(settings: Settings, key: TranslatableSetting): Promise<string> {
-  const { dictionary } = await getLocale();
-  return dictionary[`setting.${key}`] || String(settings[key]);
+  return String(settings[key] ?? "");
 }

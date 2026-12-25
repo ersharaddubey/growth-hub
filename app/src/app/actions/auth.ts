@@ -7,7 +7,7 @@ import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { createSession, destroyAllSessions, destroySession, getCurrentUser } from "@/lib/auth/session";
 import { DEMO_MESSAGE } from "@/lib/admin";
 import { isDemoMode } from "@/lib/config";
-import { getDb, nextId, now } from "@/lib/db";
+import { getDb, now } from "@/lib/db";
 import type { Translator } from "@/lib/i18n/messages";
 import { getT } from "@/lib/i18n/server";
 import { mailConfigured, sendMail } from "@/lib/mail";
@@ -15,7 +15,6 @@ import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { getSettings } from "@/lib/settings";
 import { absoluteUrl } from "@/lib/site";
 import { safeNextPath } from "@/lib/utils";
-import { ensurePersonalWorkspace } from "@/lib/workspaces";
 import type { FormState } from "./types";
 
 const emailField = (t: Translator) =>
@@ -45,60 +44,7 @@ export async function login(_prev: FormState, formData: FormData): Promise<FormS
   await createSession(user.id);
   redirect(safeNextPath(formData.get("next"), user.role === "admin" ? "/admin" : "/dashboard"));
 }
-
-export async function register(_prev: FormState, formData: FormData): Promise<FormState> {
-  const [settings, t] = await Promise.all([getSettings(), getT()]);
-  if (!settings.registration_enabled) return { error: t("auth.err.registrationClosed") };
-  // A public demo is read-only, so new accounts couldn't do anything.
-  if (isDemoMode()) return { error: t("auth.err.demoRegistration") };
-
-  const ip = await clientIp();
-  if (!rateLimit(`register:${ip}`, 5, 60 * 60_000)) {
-    return { error: t("auth.err.tooManyAccounts") };
-  }
-  const parsed = z
-    .object({
-      name: z.string().trim().min(2, t("auth.err.enterName")).max(120),
-      email: emailField(t),
-      password: passwordField(t),
-      terms: z.literal("on", { error: t("auth.err.acceptTerms") }),
-    })
-    .safeParse({
-      name: formData.get("name"),
-      email: formData.get("email"),
-      password: formData.get("password"),
-      terms: formData.get("terms"),
-    });
-  if (!parsed.success) return { error: parsed.error.issues[0].message };
-
-  const db = await getDb();
-  const exists = await db.users.findOne({ email: parsed.data.email });
-  if (exists) return { error: t("auth.err.emailTaken") };
-
-  const ts = now();
-  const userId = await nextId(db, "users");
-  await db.users.insertOne({
-    id: userId,
-    name: parsed.data.name,
-    email: parsed.data.email,
-    password_hash: await hashPassword(parsed.data.password),
-    role: "user",
-    status: "active",
-    plan_id: null,
-    plan_expires_at: null,
-    stripe_customer_id: null,
-    stripe_subscription_id: null,
-    created_at: ts,
-    updated_at: ts,
-  });
-
-  // Every account starts with a personal workspace (in the visitor's time zone when the browser sent it).
-  await ensurePersonalWorkspace({ id: userId, name: parsed.data.name }, String(formData.get("timezone") ?? ""));
-  await createSession(userId);
-  redirect(safeNextPath(formData.get("next"), "/dashboard"));
-}
-
-export async function logout(): Promise<void> {
+\nexport async function logout(): Promise<void> {
   await destroySession();
   redirect("/");
 }

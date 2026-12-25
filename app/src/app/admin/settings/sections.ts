@@ -30,8 +30,6 @@ export interface SettingSection {
   fields: SettingField[];
 }
 
-const CURRENCIES = ["USD", "EUR", "GBP", "INR", "AUD", "CAD", "SGD", "AED", "BRL", "JPY", "TRY", "IDR", "PKR", "BDT", "NGN", "ZAR", "MXN"];
-
 export const SETTING_SECTIONS: SettingSection[] = [
   {
     slug: "general",
@@ -41,13 +39,12 @@ export const SETTING_SECTIONS: SettingSection[] = [
       { key: "site_name", label: "Site name", type: "text" },
       { key: "site_tagline", label: "Tagline", type: "text" },
       { key: "site_url", label: "Site URL", type: "url", hint: "Full address without a trailing slash, e.g. https://social.example.com. OAuth redirect URIs of the social networks are built from it." },
-      { key: "site_email", label: "Contact email", type: "email", hint: "Shown on the contact page and receives contact-form messages." },
+      { key: "site_email", label: "Owner email", type: "email" },
       { key: "logo", label: "Logo", type: "image", hint: "PNG, SVG or WebP, about 160 × 40 px. Leave empty to show the site name.", group: "Branding" },
       { key: "logo_dark", label: "Logo for dark mode", type: "image", hint: "Optional light-coloured version of your logo.", group: "Branding" },
       { key: "favicon", label: "Favicon", type: "image", hint: "Square PNG or ICO, at least 48 × 48 px.", group: "Branding" },
       { key: "footer_text", label: "Footer text", type: "textarea", group: "Footer" },
       { key: "copyright_text", label: "Copyright line", type: "text", hint: "{year} and {site_name} are replaced automatically.", group: "Footer" },
-      { key: "blog_enabled", label: "Show the blog", type: "switch", hint: "Adds /blog, a Blog link in the header and footer, and the latest posts on the home page.", group: "Blog" },
     ],
   },
   {
@@ -68,7 +65,6 @@ export const SETTING_SECTIONS: SettingSection[] = [
       },
       { key: "home_hero_title", label: "Home page headline", type: "text", group: "Home page" },
       { key: "home_hero_subtitle", label: "Home page introduction", type: "textarea", group: "Home page" },
-      { key: "show_stats_on_home", label: "Show the benefits strip under the hero", type: "switch", group: "Home page" },
     ],
   },
   {
@@ -151,45 +147,9 @@ export const SETTING_SECTIONS: SettingSection[] = [
     ],
   },
   {
-    slug: "payments",
-    title: "Payments",
-    description: "Accept payments for paid plans. Enable one or more gateways.",
-    fields: [
-      { key: "currency", label: "Currency", type: "select", options: CURRENCIES.map((c) => ({ value: c, label: c })), hint: "Must be supported by every gateway you enable." },
-      { key: "stripe_enabled", label: "Enable Stripe (cards, Apple Pay, Google Pay)", type: "switch", group: "Stripe" },
-      { key: "stripe_secret_key", label: "Secret key", type: "password", group: "Stripe", placeholder: "sk_live_…" },
-      {
-        key: "stripe_webhook_secret",
-        label: "Webhook signing secret",
-        type: "password",
-        group: "Stripe",
-        placeholder: "whsec_…",
-        hint: "Create a webhook for {site_url}/api/payments/stripe/webhook with events invoice.paid, checkout.session.completed and customer.subscription.deleted.",
-      },
-      { key: "paypal_enabled", label: "Enable PayPal", type: "switch", group: "PayPal" },
-      {
-        key: "paypal_mode",
-        label: "Mode",
-        type: "select",
-        group: "PayPal",
-        options: [
-          { value: "sandbox", label: "Sandbox (testing)" },
-          { value: "live", label: "Live" },
-        ],
-      },
-      { key: "paypal_client_id", label: "Client ID", type: "text", group: "PayPal" },
-      { key: "paypal_secret", label: "Secret", type: "password", group: "PayPal" },
-      { key: "razorpay_enabled", label: "Enable Razorpay", type: "switch", group: "Razorpay" },
-      { key: "razorpay_key_id", label: "Key ID", type: "text", group: "Razorpay", placeholder: "rzp_live_…" },
-      { key: "razorpay_key_secret", label: "Key secret", type: "password", group: "Razorpay" },
-      { key: "offline_enabled", label: "Enable bank transfer", type: "switch", group: "Bank transfer", hint: "You approve each transfer manually in Admin → Payments." },
-      { key: "offline_instructions", label: "Payment instructions", type: "textarea", group: "Bank transfer" },
-    ],
-  },
-  {
     slug: "email",
     title: "Email",
-    description: "SMTP server used for notifications, team invites, password resets and contact-form messages.",
+    description: "SMTP server used for notifications, team invites and password resets.",
     fields: [
       { key: "mail_enabled", label: "Send emails", type: "switch" },
       { key: "smtp_host", label: "SMTP host", type: "text", placeholder: "smtp.example.com" },
@@ -199,17 +159,6 @@ export const SETTING_SECTIONS: SettingSection[] = [
       { key: "smtp_pass", label: "Password", type: "password" },
       { key: "mail_from_name", label: "Sender name", type: "text" },
       { key: "mail_from_address", label: "Sender email", type: "email" },
-    ],
-  },
-  {
-    slug: "users",
-    title: "Users",
-    description: "Registration and access rules.",
-    fields: [
-      { key: "registration_enabled", label: "Allow new registrations", type: "switch" },
-      { key: "contact_enabled", label: "Show the contact page", type: "switch" },
-      { key: "cookie_consent_enabled", label: "Show the cookie notice", type: "switch", group: "Cookie notice" },
-      { key: "cookie_consent_text", label: "Cookie notice text", type: "textarea", group: "Cookie notice" },
     ],
   },
   {

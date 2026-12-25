@@ -10,11 +10,8 @@ export default async function NotFound() {
         <p className="font-display text-7xl font-bold text-primary">404</p>
         <h1 className="mt-4 text-3xl font-bold">{t("notFound.title")}</h1>
         <p className="mt-3 text-muted">{t("notFound.text")}</p>
-        <div className="mt-8 flex justify-center gap-3">
-          <ButtonLink href="/pricing">{t("notFound.browse")}</ButtonLink>
-          <ButtonLink href="/" variant="outline">
-            {t("notFound.home")}
-          </ButtonLink>
+        <div className="mt-8 flex justify-center">
+          <ButtonLink href="/" variant="outline">{t("notFound.home")}</ButtonLink>
         </div>
       </div>
     </div>

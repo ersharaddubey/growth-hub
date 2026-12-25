@@ -1,6 +1,6 @@
 import "server-only";
 import { getDb } from "./db";
-import { xLimit, type Entitlements } from "./plans";
+import { xLimit, type Entitlements } from "./entitlements";
 
 /**
  * Monthly usage per account (usage_monthly, UTC month), always booked on the workspace OWNER:

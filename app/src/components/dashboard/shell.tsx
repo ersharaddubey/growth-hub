@@ -10,7 +10,6 @@ import {
   Check,
   ChevronsUpDown,
   CircleUser,
-  Crown,
   Images,
   KeyRound,
   LayoutDashboard,
@@ -23,7 +22,6 @@ import {
   Repeat,
   Settings2,
   Shield,
-  Sparkles,
   StickyNote,
   TriangleAlert,
   Users,
@@ -52,7 +50,7 @@ export interface ShellWorkspace {
 }
 
 export interface ShellUsage {
-  /** Posts scheduled this month (the owner's plan quota). */
+  /** Posts scheduled this month (usage information only). */
   used: number;
   /** 0 = unlimited. */
   limit: number;
@@ -229,7 +227,6 @@ export function DashboardShell({
   banner,
   demo,
   defaultTheme,
-  isPremium,
   children,
 }: {
   siteName: string;
@@ -243,7 +240,6 @@ export function DashboardShell({
   banner: ShellBanner | null;
   demo: boolean;
   defaultTheme: ThemeChoice;
-  isPremium: boolean;
   children: ReactNode;
 }) {
   const t = useT();
@@ -338,10 +334,6 @@ export function DashboardShell({
         <Link href="/account" className={navLink(pathname === "/account")}>
           <CircleUser className="size-[18px]" aria-hidden />
           {t("dash.nav.account")}
-        </Link>
-        <Link href="/pricing" className={navLink(false)}>
-          {isPremium ? <Sparkles className="size-[18px]" aria-hidden /> : <Crown className="size-[18px] text-amber-500" aria-hidden />}
-          {isPremium ? t("dash.nav.pricing") : t("dash.nav.upgrade")}
         </Link>
         {user.isAdmin ? (
           <Link href="/admin" className={navLink(false)}>
@@ -439,9 +431,6 @@ export function DashboardShell({
           >
             <TriangleAlert className="size-4 shrink-0" aria-hidden />
             <span>{banner.text}</span>
-            <Link href="/pricing" className="font-semibold underline underline-offset-2">
-              {t("dash.banner.cta")}
-            </Link>
           </div>
         ) : null}
         <div className="mx-auto max-w-6xl px-4 py-6 sm:px-8 sm:py-8">{children}</div>

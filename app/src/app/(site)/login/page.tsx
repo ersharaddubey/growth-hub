@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AuthCard } from "@/components/site/auth-card";
 import { LoginForm } from "@/components/site/auth-forms";
@@ -28,16 +27,6 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
     <AuthCard
       title={t("auth.signInTitle")}
       subtitle={t("auth.signInSubtitle", { site: settings.site_name })}
-      footer={
-        settings.registration_enabled ? (
-          <>
-            {t("auth.newHere")}{" "}
-            <Link href={nextPath ? `/register?next=${encodeURIComponent(nextPath)}` : "/register"} className="font-medium text-primary hover:underline">
-              {t("auth.createFree")}
-            </Link>
-          </>
-        ) : undefined
-      }
     >
       <LoginForm next={nextPath} demo={demoLogin()} />
     </AuthCard>

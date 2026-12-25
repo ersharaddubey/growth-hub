@@ -2,14 +2,12 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { BrandMark } from "@/components/site/logo";
 import { BrandStyle } from "@/components/site/brand-style";
-import { CookieConsent } from "@/components/site/cookie-consent";
 import { SiteFooter } from "@/components/site/footer";
 import { SiteHeader } from "@/components/site/header";
 import { HtmlLang } from "@/components/site/html-lang";
 import { RawHtml } from "@/components/site/raw-html";
-import { fillPlaceholders } from "@/lib/settings";
 import { I18nProvider } from "@/lib/i18n/client";
-import { getClientMessages, getT, localSetting } from "@/lib/i18n/server";
+import { getClientMessages, getLocale, getT, localSetting } from "@/lib/i18n/server";
 import { maybeLazyTick } from "@/lib/lazy-tick";
 import { absoluteUrl, getSiteContext, uploadUrl } from "@/lib/site";
 
@@ -46,7 +44,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function SiteLayout({ children }: { children: ReactNode }) {
-  const { settings, user, locale } = await getSiteContext();
+  const { settings, user } = await getSiteContext();
+  const locale = await getLocale();
   maybeLazyTick();
   const t = await getT();
 
@@ -66,9 +65,7 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
     );
   }
 
-  const privacy = "/p/privacy-policy";
-
-  const [messages, cookieText] = await Promise.all([getClientMessages(), localSetting(settings, "cookie_consent_text")]);
+  const messages = await getClientMessages();
 
   return (
     <I18nProvider messages={messages}>
@@ -89,9 +86,6 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
       <SiteHeader />
       <main id="main">{children}</main>
       <SiteFooter />
-      {settings.cookie_consent_enabled ? (
-        <CookieConsent text={fillPlaceholders(cookieText, settings)} privacyHref={privacy} />
-      ) : null}
       </div>
       {settings.custom_head_code ? <RawHtml html={settings.custom_head_code} /> : null}
       {settings.custom_body_code ? <RawHtml html={settings.custom_body_code} /> : null}

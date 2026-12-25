@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { AlertTriangle, CircleMinus, Crown, Leaf, Pause, Play, RefreshCw, Rss, Trash2 } from "lucide-react";
+import { AlertTriangle, CircleMinus, Leaf, Pause, Play, RefreshCw, Rss, Trash2 } from "lucide-react";
 import { feedCommandAction, setEvergreenAction } from "@/app/actions/dashboard/automation";
 import { ActionButton } from "@/components/dashboard/actions";
 import { FeedForm, RecycleForm, type ChannelOption } from "@/components/dashboard/automation-forms";
@@ -8,7 +8,6 @@ import { DashHeader, Empty, Panel } from "@/components/dashboard/ui";
 import { PlatformIcon } from "@/components/social/platform-icon";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { ButtonLink } from "@/components/ui/button";
 import { getWorkspaceChannels } from "@/lib/channels";
 import { formatDateTime, formatNumber, formatRelative } from "@/lib/dash-format";
 import { requireWorkspace } from "@/lib/dashboard";
@@ -28,7 +27,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /** RSS auto-posting and evergreen recycling (short links are on /links, same tabs). */
 export default async function AutomationPage({ params, searchParams }: { params: Promise<{ wid: string }>; searchParams: Promise<{ tab?: string }> }) {
-  const { user, workspace, role } = await requireWorkspace((await params).wid);
+  const { workspace, role } = await requireWorkspace((await params).wid);
   const tab = (await searchParams).tab === "recycle" ? "recycle" : "rss";
   const [t, locale, entitlements, channels, settings] = await Promise.all([getT(), getLocale(), getWorkspaceEntitlements(workspace), getWorkspaceChannels(workspace.id), getSettings()]);
   const lc = locale.code;
@@ -120,12 +119,6 @@ export default async function AutomationPage({ params, searchParams }: { params:
       {!entitlements.allowRss ? (
         <Alert tone="warning" title={t("dash.rss.upgradeTitle")}>
           <p>{t("dash.rss.upgrade")}</p>
-          {workspace.ownerId === user.id ? (
-            <ButtonLink href="/pricing" size="sm" className="mt-3">
-              <Crown aria-hidden />
-              {t("dash.banner.cta")}
-            </ButtonLink>
-          ) : null}
         </Alert>
       ) : null}
 

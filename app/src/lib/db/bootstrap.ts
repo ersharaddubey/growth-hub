@@ -29,10 +29,6 @@ async function ensureAdminFromEnv(c: Collections): Promise<void> {
         password_hash: await hashPassword(password),
         role: "admin",
         status: "active",
-        plan_id: null,
-        plan_expires_at: null,
-        stripe_customer_id: null,
-        stripe_subscription_id: null,
         created_at: ts,
         updated_at: ts,
       });

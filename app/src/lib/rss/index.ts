@@ -9,7 +9,7 @@ import { getDb, now, nextId } from "../db";
 import type { RssFeedRow } from "../db/types";
 import { guardedLookup, isPrivateAddress, parsePublicUrl, ToolInputError } from "../net/ssrf";
 import { buildNotifyPayload, notifyWorkspace, workspaceDashboardPath } from "../notify";
-import { getEntitlementsForUserId } from "../plans";
+import { getEntitlementsForUserId } from "../entitlements";
 import { savePost, type SaveIntent } from "../posts";
 import { commonQueueSlot } from "../recycle";
 import { getSettings } from "../settings";

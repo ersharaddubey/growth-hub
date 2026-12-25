@@ -4,13 +4,13 @@ import { getDb } from "./db";
 export const SETTING_DEFAULTS = {
   // General
   site_name: "Growth Hub",
-  site_tagline: "Plan, approve and publish social posts everywhere",
+  site_tagline: "Your private workspace for social media publishing and analytics.",
   site_url: "",
   site_email: "support@example.com",
   logo: "",
   logo_dark: "",
   favicon: "",
-  footer_text: "Social media scheduling, approvals and analytics for creators, teams and agencies.",
+  footer_text: "Plan, schedule and publish social content across your connected networks.",
   copyright_text: "© {year} {site_name}. All rights reserved.",
 
   // Appearance
@@ -19,12 +19,11 @@ export const SETTING_DEFAULTS = {
   home_hero_title: "Plan once. Publish everywhere. On time.",
   home_hero_subtitle:
     "Write a post once, adapt it for every network, get it approved and let the queue publish it at the right time, with first comments, threads and analytics built in.",
-  show_stats_on_home: true,
 
   // SEO
-  meta_title: "Growth Hub — Social Media Scheduler for Teams & Agencies",
+  meta_title: "Growth Hub — Private Social Media Publishing Dashboard",
   meta_description:
-    "Schedule posts to Facebook, Instagram, Threads, X, LinkedIn, YouTube, Bluesky, Mastodon, Telegram and Discord with a calendar, queue slots, approvals, first comments and analytics.",
+    "Manage and schedule posts across Facebook, Instagram, Threads, X, LinkedIn, YouTube, Bluesky, Mastodon, Telegram, Discord and Pinterest from one private dashboard.",
   og_image: "",
   google_site_verification: "",
   bing_site_verification: "",
@@ -102,35 +101,6 @@ export const SETTING_DEFAULTS = {
   custom_head_code: "",
   custom_body_code: "",
 
-  // Cookie consent
-  cookie_consent_enabled: true,
-  cookie_consent_text:
-    "We use cookies to keep you signed in and to understand how the site is used. By continuing you agree to our use of cookies.",
-
-  // Language
-  default_language: "en",
-
-  // Blog
-  blog_enabled: true,
-
-  // Users
-  registration_enabled: true,
-
-  // Payments
-  currency: "USD",
-  stripe_enabled: false,
-  stripe_secret_key: "",
-  stripe_webhook_secret: "",
-  paypal_enabled: false,
-  paypal_mode: "sandbox",
-  paypal_client_id: "",
-  paypal_secret: "",
-  razorpay_enabled: false,
-  razorpay_key_id: "",
-  razorpay_key_secret: "",
-  offline_enabled: false,
-  offline_instructions:
-    "Transfer the amount to the bank account below and enter the transaction reference.\n\nBank: Example Bank\nAccount name: Your Company\nAccount number: 0000000000",
 
   // Email
   mail_enabled: false,
@@ -142,9 +112,6 @@ export const SETTING_DEFAULTS = {
   mail_from_name: "Growth Hub",
   mail_from_address: "no-reply@example.com",
 
-  // Contact
-  contact_enabled: true,
-
   // Maintenance
   maintenance_mode: false,
   maintenance_message: "We are performing scheduled maintenance. Please check back soon.",
@@ -155,10 +122,6 @@ export type SettingKey = keyof Settings;
 
 /** Settings that must never be sent to the browser. */
 export const SECRET_SETTINGS: SettingKey[] = [
-  "stripe_secret_key",
-  "stripe_webhook_secret",
-  "paypal_secret",
-  "razorpay_key_secret",
   "smtp_pass",
   "s3_secret_key",
   "blob_token",

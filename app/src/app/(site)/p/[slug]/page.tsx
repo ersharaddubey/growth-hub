@@ -7,6 +7,7 @@ import { fillPlaceholders, getSettings } from "@/lib/settings";
 import { formatDateTime } from "@/lib/dash-format";
 
 async function loadPage(slug: string) {
+  if (slug !== "privacy-policy" && slug !== "terms-of-service") return null;
   const db = await getDb();
   return db.pages.findOne({ slug, is_published: 1 }, { projection: { _id: 0 } });
 }
