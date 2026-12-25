@@ -12,7 +12,6 @@ import {
   ListOrdered,
   Recycle,
   ShieldCheck,
-  Sparkles,
   SquarePen,
   Users,
 } from "lucide-react";
@@ -30,7 +29,6 @@ const FEATURES: Array<{ icon: typeof CalendarDays; key: string; accent?: string 
   { icon: Recycle, key: "automation", accent: "bg-emerald-500/12 text-emerald-700 dark:text-emerald-400" },
   { icon: Link2, key: "links" },
   { icon: ChartColumn, key: "analytics", accent: "bg-violet-500/12 text-violet-700 dark:text-violet-300" },
-  { icon: Sparkles, key: "ai", accent: "bg-fuchsia-500/12 text-fuchsia-700 dark:text-fuchsia-300" },
   { icon: Images, key: "media" },
   { icon: Braces, key: "api", accent: "bg-slate-500/12 text-slate-700 dark:text-slate-300" },
 ];
