@@ -3,6 +3,7 @@ import { blueskyDriver } from "./bluesky";
 import { discordDriver } from "./discord";
 import { linkedinDriver } from "./linkedin";
 import { mastodonDriver } from "./mastodon";
+import { pinterestDriver } from "./pinterest";
 import { facebookDriver, instagramDriver, instagramLoginDriver } from "./meta";
 import { telegramDriver } from "./telegram";
 import { threadsDriver } from "./threads";
@@ -25,4 +26,5 @@ export const BUILTIN_DRIVERS: SocialDriver[] = [
   mastodonDriver,
   telegramDriver,
   discordDriver,
+  pinterestDriver,
 ];

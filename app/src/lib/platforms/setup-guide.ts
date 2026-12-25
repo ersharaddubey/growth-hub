@@ -138,6 +138,30 @@ export const SETUP_GUIDES: Partial<Record<Platform, SetupGuide>> = {
     checklist: ["No review is needed for personal profiles.", "Company Pages need the Community Management API on a separate app (planned for v1.1)."],
     tips: ["Tokens last 60 days and can't be refreshed for profiles: users get a reminder 7 days before and must reconnect.", "LinkedIn has no analytics API for personal profile posts."],
   },
+  pinterest: {
+    fields: [
+      { key: "pinterest_app_id", label: "Pinterest app ID", placeholder: "Your Pinterest app ID", hint: "Pinterest Developers → My apps → your app → App ID." },
+      { key: "pinterest_app_secret", label: "Pinterest app secret", secret: true },
+    ],
+    consoles: [{ label: "Pinterest Developers: My apps", url: "https://developers.pinterest.com/apps/" }],
+    steps: [
+      "Create a Pinterest developer app and request API access. Pinterest requires a Business account for developer access.",
+      "Add the exact redirect URI shown above to your app's Redirect URIs.",
+      "Enable the scopes user_accounts:read, boards:read, pins:read and pins:write.",
+      "Copy the App ID and App secret here and save them.",
+      "Use Test to verify that the app credentials are accepted, then connect a Pinterest account from the workspace Channels page.",
+    ],
+    checklist: [
+      "Trial access is for testing: created Pins and boards are sandbox entities visible only to their creator.",
+      "Request Standard access before offering public Pin publishing to customers.",
+      "Provide a demo showing OAuth consent, board selection, image Pin creation and the published Pin.",
+    ],
+    tips: [
+      "Connect your Pinterest account once, then choose the destination board separately for each post.",
+      "Pinterest Image Pins currently support one public HTTPS JPEG or PNG image; video Pins are not included in this integration.",
+      "Pinterest refresh tokens rotate and expire; reconnect when the refresh token expires or is revoked.",
+    ],
+  },
   youtube: {
     fields: [
       { key: "google_client_id", label: "OAuth client ID", placeholder: "….apps.googleusercontent.com" },

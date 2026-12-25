@@ -10,6 +10,7 @@ import { checkThreadsApp } from "./threads";
  *   X, LinkedIn, Google: the token endpoint with a dummy code: "invalid_client" means the
  *                        credentials are wrong, "invalid_grant"/"invalid_request" means they're fine
  *   Threads, Instagram Login: format checks (no app-token endpoint)
+ *   Pinterest: OAuth token endpoint with a dummy code (invalid_grant means credentials are accepted)
  */
 export async function testPlatformApp(ctx: DriverContext, platform: Platform): Promise<{ ok: boolean; message: string }> {
   const app = ctx.app;
@@ -34,6 +35,8 @@ export async function testPlatformApp(ctx: DriverContext, platform: Platform): P
         return tokenProbe(ctx, platform, "https://www.linkedin.com/oauth/v2/accessToken", { grant_type: "authorization_code", code: "growth-hub-test", redirect_uri: ctx.redirectUri, client_id: app.clientId, client_secret: app.clientSecret }, false);
       case "youtube":
         return tokenProbe(ctx, platform, "https://oauth2.googleapis.com/token", { grant_type: "authorization_code", code: "growth-hub-test", redirect_uri: ctx.redirectUri, client_id: app.clientId, client_secret: app.clientSecret }, false);
+      case "pinterest":
+        return tokenProbe(ctx, platform, "https://api.pinterest.com/v5/oauth/token", { grant_type: "authorization_code", code: "growth-hub-test", redirect_uri: ctx.redirectUri }, true, false);
       default:
         return { ok: true, message: "This network doesn't need a developer app." };
     }
@@ -42,9 +45,10 @@ export async function testPlatformApp(ctx: DriverContext, platform: Platform): P
   }
 }
 
-async function tokenProbe(ctx: DriverContext, platform: Platform, url: string, form: Record<string, string>, basic: boolean): Promise<{ ok: boolean; message: string }> {
+async function tokenProbe(ctx: DriverContext, platform: Platform, url: string, form: Record<string, string>, basic: boolean, encodeBasic = true): Promise<{ ok: boolean; message: string }> {
   const app = ctx.app!;
-  const headers: Record<string, string> = basic ? { Authorization: `Basic ${btoa(`${encodeURIComponent(app.clientId)}:${encodeURIComponent(app.clientSecret)}`)}` } : {};
+  const credentials = encodeBasic ? `${encodeURIComponent(app.clientId)}:${encodeURIComponent(app.clientSecret)}` : `${app.clientId}:${app.clientSecret}`;
+  const headers: Record<string, string> = basic ? { Authorization: `Basic ${btoa(credentials)}` } : {};
   let data: Record<string, unknown> = {};
   let status = 0;
   try {

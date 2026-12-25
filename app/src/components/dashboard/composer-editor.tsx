@@ -41,6 +41,7 @@ export interface ComposerChannel {
   defaults: PlatformOptions;
   /** The channel's own UTM setting (null = the workspace's). */
   utm: UtmSettings | null;
+  pinterestBoards?: Array<{ id: string; name: string }>;
 }
 
 export interface ComposerInitial {
@@ -514,6 +515,7 @@ export function Composer({
                   options={effective.options}
                   onChange={setOptions}
                   mediaOptions={mediaList.filter((m) => m.kind !== "video").map((m) => ({ id: m.id, label: m.filename ?? `#${m.id}` }))}
+                  pinterestBoards={activeChannel.pinterestBoards ?? []}
                 />
               </FieldShell>
             ) : (

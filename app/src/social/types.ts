@@ -18,8 +18,8 @@
 
 /**
  * Supported networks. `instagram` = Instagram API with Facebook Login (Page-linked business
- * account); `instagram_login` = Instagram API with Instagram Login (no Page needed). `tiktok` and
- * `pinterest` are planned for v1.1: they are in the registry so data and UI can already name them.
+ * account); `instagram_login` = Instagram API with Instagram Login (no Page needed). Pinterest
+ * is supported through API v5; TikTok remains planned.
  */
 export const PLATFORMS = [
   "facebook",
@@ -39,7 +39,7 @@ export const PLATFORMS = [
 export type Platform = (typeof PLATFORMS)[number];
 
 /** Platforms with a driver in v1 (the connect screen lists these). */
-export const V1_PLATFORMS: readonly Platform[] = ["facebook", "instagram", "instagram_login", "threads", "x", "linkedin", "youtube", "bluesky", "mastodon", "telegram", "discord"];
+export const V1_PLATFORMS: readonly Platform[] = ["facebook", "instagram", "instagram_login", "threads", "x", "linkedin", "youtube", "bluesky", "mastodon", "telegram", "discord", "pinterest"];
 
 /**
  * How a channel is connected:
