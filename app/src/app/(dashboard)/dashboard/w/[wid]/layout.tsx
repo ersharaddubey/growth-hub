@@ -12,7 +12,7 @@ import { getUserWorkspaces, getWorkspaceEntitlements } from "@/lib/workspaces";
 
 /**
  * The shell of a workspace: membership check (404 otherwise), workspace switcher, navigation and
- * the owner's monthly post quota. Pages below get the workspace with requireWorkspace() again
+ * publishing usage. Pages below get the workspace with requireWorkspace() again
  * (cheap; React caches nothing across pages, so each page re-checks its own role).
  */
 export default async function WorkspaceLayout({ children, params }: { children: ReactNode; params: Promise<{ wid: string }> }) {
@@ -26,7 +26,7 @@ export default async function WorkspaceLayout({ children, params }: { children: 
     getT(),
   ]);
 
-  // The owner's posts this month against their plan (the meter in the sidebar shows the same).
+  // The owner's publishing usage (the meter in the sidebar shows the same).
   const limit = ownerEntitlements.maxScheduledMonthly;
   const used = usage.postsScheduled;
   let banner: ShellBanner | null = null;
