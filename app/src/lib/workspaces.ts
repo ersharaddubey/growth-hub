@@ -11,8 +11,7 @@ import { DEFAULT_WORKSPACE_SETTINGS, normalizeEmail, normalizeTimeZone, normaliz
 import type { AssignableRole, WorkspaceRole, WorkspaceSettings } from "@/social/types";
 
 /**
- * Workspaces: every user has a personal workspace (created on sign-up or on the first dashboard
- * visit) and can create more (one per brand or client) and be invited into other people's.
+ * Workspaces: each account gets a personal workspace on its first dashboard visit or when created by an administrator and can create more (one per brand or client) and be invited into other people's.
  *
  * Routing: dashboard pages live under /dashboard/w/<workspace id>/…; /dashboard redirects to the
  * workspace remembered in the WORKSPACE_COOKIE, else the personal one. Every page and action
