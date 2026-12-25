@@ -147,11 +147,7 @@ export interface DataDeletionRequestDoc {
 }
 export type User = UserDoc;
 export type Plan = PlanDoc;
-export type Payment = PaymentDoc;
 export type Page = PageDoc;
-export type ContactMessage = ContactMessageDoc;
-export type Language = LanguageDoc;
-export type BlogPost = BlogPostDoc;
 export type WorkspaceRow = WorkspaceDoc;
 export type WorkspaceMemberRow = WorkspaceMemberDoc;
 export type WorkspaceInviteRow = WorkspaceInviteDoc;
