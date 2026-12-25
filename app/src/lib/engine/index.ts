@@ -2,7 +2,7 @@ import "server-only";
 import crypto from "node:crypto";
 import { getDriverChannel, setChannelStatus } from "@/lib/channels";
 import { getDb, nextId, now } from "@/lib/db";
-import type { PostTargetRow } from "@/lib/db/schema";
+import type { PostTargetRow } from "@/lib/db/types";
 import { mediaAssetsFor } from "@/lib/media/service";
 import { buildNotifyPayload, notifyWorkspace, workspaceDashboardPath } from "@/lib/notify";
 import { PENDING_CODE, usageOf, xPostCostMicros } from "@/lib/platforms/extras";
