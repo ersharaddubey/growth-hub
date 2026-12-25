@@ -42,11 +42,11 @@ export async function ensureIndexes(c: Collections): Promise<void> {
     c.media.createIndex({ workspace_id: 1, folder_id: 1 }),
     c.media_folders.createIndex({ workspace_id: 1, parent_id: 1 }),
     c.rss_feeds.createIndex({ workspace_id: 1 }),
-    c.rss_items.createIndex({ feed_id: 1, guid: 1 }, { unique: true }),
+    c.rss_items.createIndex({ feed_id: 1, guid_hash: 1 }, { unique: true }),
     c.short_links.createIndex({ code: 1 }, { unique: true }),
     c.short_links.createIndex({ workspace_id: 1 }),
     c.link_clicks_daily.createIndex({ link_id: 1, day: 1 }, { unique: true }),
-    c.post_metrics.createIndex({ post_target_id: 1, day: 1 }, { unique: true }),
+    c.post_metrics.createIndex({ target_id: 1 }, { unique: true }),
     c.platform_usage_daily.createIndex({ platform: 1, day: 1 }, { unique: true }),
     c.post_attempts.createIndex({ workspace_id: 1, post_id: 1 }),
     c.post_attempts.createIndex({ started_at: 1 }),
@@ -58,6 +58,9 @@ export async function ensureIndexes(c: Collections): Promise<void> {
     c.connect_sessions.createIndex({ expires_at: 1 }),
     c.mastodon_apps.createIndex({ instance: 1, redirect_hash: 1 }, { unique: true }),
     c.data_deletion_requests.createIndex({ code: 1 }, { unique: true }),
+    c.payments.createIndex({ provider_ref: 1 }, { unique: true }),
+    c.post_targets.createIndex({ post_id: 1, channel_id: 1 }, { unique: true }),
+    c.workspace_invites.createIndex({ workspace_id: 1, email: 1 }, { unique: true }),
     c.settings.createIndex({ key: 1 }, { unique: true }),
   ]);
 }

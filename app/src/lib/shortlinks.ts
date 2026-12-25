@@ -1,7 +1,6 @@
 import "server-only";
 import crypto from "node:crypto";
-import { sql } from "kysely";
-import { getDb, now } from "./db";
+import { getDb, nextId, now } from "./db";
 import type { ShortLinkRow } from "./db/schema";
 import { getSettings } from "./settings";
 import { absoluteUrl } from "./site";
@@ -112,28 +111,26 @@ export async function shortLinkUrl(code: string): Promise<string> {
 
 export async function getShortLinks(workspaceId: number, options: { limit?: number; offset?: number; search?: string } = {}): Promise<ShortLinkRecord[]> {
   const db = await getDb();
-  let q = db.selectFrom("short_links").selectAll().where("workspace_id", "=", workspaceId);
   const search = options.search?.trim().replace(/[%_]/g, "");
-  if (search) q = q.where((eb) => eb.or([eb("url", "like", `%${search}%`), eb("title", "like", `%${search}%`), eb("code", "=", search)]));
-  const rows = await q
-    .orderBy("created_at", "desc")
-    .orderBy("id", "desc")
+  const like = search ? new RegExp(search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i") : null;
+  const rows = await db.short_links
+    .find({ workspace_id: workspaceId, ...(like ? { $or: [{ url: like }, { title: like }, { code: search }] } : {}) }, { projection: { _id: 0 } })
+    .sort({ created_at: -1, id: -1 })
+    .skip(options.offset ?? 0)
     .limit(Math.min(options.limit ?? 50, 500))
-    .offset(options.offset ?? 0)
-    .execute();
+    .toArray();
   return rows.map(toRecord);
 }
 
 export async function countShortLinks(workspaceId: number): Promise<number> {
   const db = await getDb();
-  const row = await db.selectFrom("short_links").select((eb) => eb.fn.countAll<number>().as("n")).where("workspace_id", "=", workspaceId).executeTakeFirst();
-  return Number(row?.n ?? 0);
+  return db.short_links.countDocuments({ workspace_id: workspaceId });
 }
 
 export async function getShortLink(workspaceId: number, id: number): Promise<ShortLinkRecord | undefined> {
   if (!Number.isInteger(id) || id < 1) return undefined;
   const db = await getDb();
-  const row = await db.selectFrom("short_links").selectAll().where("id", "=", id).where("workspace_id", "=", workspaceId).executeTakeFirst();
+  const row = await db.short_links.findOne({ id, workspace_id: workspaceId }, { projection: { _id: 0 } });
   return row ? toRecord(row) : undefined;
 }
 
@@ -154,32 +151,31 @@ export async function createShortLink(
   const url = buildUtmUrl(base, utm, { platform: input.platform ?? "" });
   const db = await getDb();
   if (input.reuse) {
-    let q = db.selectFrom("short_links").selectAll().where("workspace_id", "=", workspaceId).where("url", "=", url);
-    q = input.postId ? q.where("post_id", "=", input.postId) : q.where("post_id", "is", null);
-    q = input.channelId ? q.where("channel_id", "=", input.channelId) : q.where("channel_id", "is", null);
-    const found = await q.orderBy("id").executeTakeFirst();
+    const found = await db.short_links.findOne(
+      { workspace_id: workspaceId, url, post_id: input.postId || null, channel_id: input.channelId || null },
+      { projection: { _id: 0 }, sort: { id: 1 } },
+    );
     if (found) return { ok: true, link: toRecord(found) };
   }
   if ((await countShortLinks(workspaceId)) >= MAX_LINKS_PER_WORKSPACE) return { ok: false, error: "limit" };
   for (let attempt = 0; attempt < 6; attempt++) {
     const code = randomCode();
     try {
-      const res = await db
-        .insertInto("short_links")
-        .values({
-          workspace_id: workspaceId,
-          code,
-          title: (input.title ?? "").trim().slice(0, 255),
-          url,
-          utm: JSON.stringify({ ...utm, base }),
-          post_id: input.postId ?? null,
-          channel_id: input.channelId ?? null,
-          clicks: 0,
-          last_clicked_at: null,
-          created_at: now(),
-        })
-        .executeTakeFirstOrThrow();
-      const link = await getShortLink(workspaceId, Number(res.insertId));
+      const id = await nextId(db, "short_links");
+      await db.short_links.insertOne({
+        id,
+        workspace_id: workspaceId,
+        code,
+        title: (input.title ?? "").trim().slice(0, 255),
+        url,
+        utm: JSON.stringify({ ...utm, base }),
+        post_id: input.postId ?? null,
+        channel_id: input.channelId ?? null,
+        clicks: 0,
+        last_clicked_at: null,
+        created_at: now(),
+      });
+      const link = await getShortLink(workspaceId, id);
       if (link) return { ok: true, link };
     } catch {
       // Code collision (unique index): try another one.
@@ -195,12 +191,10 @@ export async function updateShortLink(workspaceId: number, id: number, input: { 
   if (!base) return { ok: false, error: "url" };
   const utm = normalizeLinkUtm({ ...EMPTY_LINK_UTM, ...input.utm });
   const db = await getDb();
-  await db
-    .updateTable("short_links")
-    .set({ url: buildUtmUrl(base, utm), utm: JSON.stringify({ ...utm, base }), title: (input.title ?? existing.title).trim().slice(0, 255) })
-    .where("id", "=", id)
-    .where("workspace_id", "=", workspaceId)
-    .execute();
+  await db.short_links.updateOne(
+    { id, workspace_id: workspaceId },
+    { $set: { url: buildUtmUrl(base, utm), utm: JSON.stringify({ ...utm, base }), title: (input.title ?? existing.title).trim().slice(0, 255) } },
+  );
   return { ok: true, link: (await getShortLink(workspaceId, id))! };
 }
 
@@ -208,8 +202,8 @@ export async function deleteShortLink(workspaceId: number, id: number): Promise<
   const db = await getDb();
   const link = await getShortLink(workspaceId, id);
   if (!link) return false;
-  await db.deleteFrom("link_clicks_daily").where("link_id", "=", id).execute();
-  await db.deleteFrom("short_links").where("id", "=", id).where("workspace_id", "=", workspaceId).execute();
+  await db.link_clicks_daily.deleteMany({ link_id: id });
+  await db.short_links.deleteOne({ id, workspace_id: workspaceId });
   return true;
 }
 
@@ -264,7 +258,7 @@ export function isBotUserAgent(ua: string | null | undefined): boolean {
 export async function findLinkByCode(code: string): Promise<{ id: number; url: string } | undefined> {
   if (!isLinkCode(code)) return undefined;
   const db = await getDb();
-  const row = await db.selectFrom("short_links").select(["id", "url"]).where("code", "=", code).executeTakeFirst();
+  const row = await db.short_links.findOne({ code }, { projection: { _id: 0, id: 1, url: 1 } });
   return row ?? undefined;
 }
 
@@ -273,62 +267,42 @@ export async function countClick(linkId: number, at = new Date()): Promise<void>
   try {
     const db = await getDb();
     const day = at.toISOString().slice(0, 10);
-    await db
-      .updateTable("short_links")
-      .set({ clicks: sql`clicks + 1`, last_clicked_at: at.toISOString() })
-      .where("id", "=", linkId)
-      .execute();
-    const res = await db
-      .updateTable("link_clicks_daily")
-      .set({ clicks: sql`clicks + 1` })
-      .where("link_id", "=", linkId)
-      .where("day", "=", day)
-      .executeTakeFirst();
-    if (Number(res.numUpdatedRows) > 0) return;
-    try {
-      await db.insertInto("link_clicks_daily").values({ link_id: linkId, day, clicks: 1 }).execute();
-    } catch {
-      // Inserted by a concurrent click.
-      await db
-        .updateTable("link_clicks_daily")
-        .set({ clicks: sql`clicks + 1` })
-        .where("link_id", "=", linkId)
-        .where("day", "=", day)
-        .execute();
-    }
+    await db.short_links.updateOne({ id: linkId }, { $inc: { clicks: 1 }, $set: { last_clicked_at: at.toISOString() } });
+    await db.link_clicks_daily.updateOne({ link_id: linkId, day }, { $inc: { clicks: 1 } }, { upsert: true });
   } catch (error) {
     console.error("[growth-hub] short link click not counted:", error);
   }
+}
+
+/** Ids of the workspace's links (optionally just one of them). */
+async function linkIds(workspaceId: number, linkId?: number): Promise<number[]> {
+  const db = await getDb();
+  const rows = await db.short_links.find({ workspace_id: workspaceId, ...(linkId ? { id: linkId } : {}) }, { projection: { _id: 0, id: 1 } }).toArray();
+  return rows.map((r) => r.id);
 }
 
 /** Clicks per UTC day (oldest first, missing days = 0) of one link or the whole workspace. */
 export async function clicksByDay(workspaceId: number, days: string[], linkId?: number): Promise<Array<{ day: string; clicks: number }>> {
   if (!days.length) return [];
   const db = await getDb();
-  let q = db
-    .selectFrom("link_clicks_daily as d")
-    .innerJoin("short_links as l", "l.id", "d.link_id")
-    .select(["d.day", (eb) => eb.fn.sum<number>("d.clicks").as("clicks")])
-    .where("l.workspace_id", "=", workspaceId)
-    .where("d.day", ">=", days[0])
-    .where("d.day", "<=", days[days.length - 1]);
-  if (linkId) q = q.where("d.link_id", "=", linkId);
-  const rows = await q.groupBy("d.day").execute();
-  const map = new Map(rows.map((r) => [r.day, Number(r.clicks)]));
+  const rows = await db.link_clicks_daily
+    .aggregate<{ _id: string; clicks: number }>([
+      { $match: { link_id: { $in: await linkIds(workspaceId, linkId) }, day: { $gte: days[0], $lte: days[days.length - 1] } } },
+      { $group: { _id: "$day", clicks: { $sum: "$clicks" } } },
+    ])
+    .toArray();
+  const map = new Map(rows.map((r) => [r._id, r.clicks]));
   return days.map((day) => ({ day, clicks: map.get(day) ?? 0 }));
 }
 
 /** Clicks per link in a day range (for the links table "last 30 days" column). */
 export async function clicksPerLink(workspaceId: number, fromDay: string, toDay: string): Promise<Map<number, number>> {
   const db = await getDb();
-  const rows = await db
-    .selectFrom("link_clicks_daily as d")
-    .innerJoin("short_links as l", "l.id", "d.link_id")
-    .select(["d.link_id", (eb) => eb.fn.sum<number>("d.clicks").as("clicks")])
-    .where("l.workspace_id", "=", workspaceId)
-    .where("d.day", ">=", fromDay)
-    .where("d.day", "<=", toDay)
-    .groupBy("d.link_id")
-    .execute();
-  return new Map(rows.map((r) => [r.link_id, Number(r.clicks)]));
+  const rows = await db.link_clicks_daily
+    .aggregate<{ _id: number; clicks: number }>([
+      { $match: { link_id: { $in: await linkIds(workspaceId) }, day: { $gte: fromDay, $lte: toDay } } },
+      { $group: { _id: "$link_id", clicks: { $sum: "$clicks" } } },
+    ])
+    .toArray();
+  return new Map(rows.map((r) => [r._id, r.clicks]));
 }

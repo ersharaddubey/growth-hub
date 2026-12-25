@@ -36,19 +36,19 @@ const TEXT: Record<QuotaKind, { what: string; warning: string; reached: string }
 async function claim(userId: number, tags: string[]): Promise<boolean> {
   const db = await getDb();
   const month = usageMonth();
-  const read = () => db.selectFrom("usage_monthly").select("quota_alerts").where("user_id", "=", userId).where("month", "=", month).executeTakeFirst();
+  const read = () => db.usage_monthly.findOne({ user_id: userId, month }, { projection: { _id: 0, quota_alerts: 1 } });
   let row = await read();
   if (!row) {
-    await db.insertInto("usage_monthly").values({ user_id: userId, month, posts_scheduled: 0, x_posts: 0, ai_requests: 0, quota_alerts: "" }).execute().catch(() => undefined);
+    await db.usage_monthly.insertOne({ user_id: userId, month, posts_scheduled: 0, x_posts: 0, ai_requests: 0, quota_alerts: "" }).catch(() => undefined);
     row = await read();
     if (!row) return false;
   }
   const sent = (row.quota_alerts ?? "").split(",").filter(Boolean);
   if (sent.includes(tags[0])) return false;
   const next = [...new Set([...sent, ...tags])].join(",").slice(0, 255);
-  let q = db.updateTable("usage_monthly").set({ quota_alerts: next }).where("user_id", "=", userId).where("month", "=", month);
-  q = row.quota_alerts === null ? q.where("quota_alerts", "is", null) : q.where("quota_alerts", "=", row.quota_alerts);
-  return Number((await q.executeTakeFirst()).numUpdatedRows) === 1;
+  // Only succeeds if nobody changed the value since we read it (null also matches a missing field).
+  const res = await db.usage_monthly.updateOne({ user_id: userId, month, quota_alerts: row.quota_alerts ?? null }, { $set: { quota_alerts: next } });
+  return res.modifiedCount === 1;
 }
 
 /** Send quota_warning / quota_reached when `used` reaches 80 % / 100 % of `limit` (once per month each). Never throws. */

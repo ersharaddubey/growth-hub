@@ -98,26 +98,28 @@ export interface MediaDoc {
   id: number; workspace_id: number; folder_id: number | null; uploaded_by: number | null;
   storage: string; storage_key: string; url: string; filename: string; mime: string;
   kind: "image" | "gif" | "video"; size: number; width: number | null; height: number | null;
-  duration: number | null; alt: string | null; created_at: string;
+  duration: number | null; alt_text: string; thumbnail_url: string | null; created_at: string;
 }
 export interface RssFeedDoc {
-  id: number; workspace_id: number; name: string; url: string; channel_ids: string;
-  status: string; last_fetched_at: string | null; last_error: string | null; settings: string;
+  id: number; workspace_id: number; url: string; title: string; channel_ids: string; template: string;
+  mode: string; ai_rewrite: number; interval_minutes: number; status: string;
+  last_checked_at: string | null; next_check_at: string; etag: string | null; last_modified: string | null;
+  last_error: string | null; created_by: number | null; options: string | null; items_posted: number;
   created_at: string; updated_at: string;
 }
 export interface RssItemDoc {
-  id: number; feed_id: number; workspace_id: number; guid: string; title: string;
-  link: string | null; published_at: string | null; post_id: number | null; created_at: string;
+  id: number; feed_id: number; guid_hash: string; guid: string; url: string | null; title: string | null;
+  published_at: string | null; post_id: number | null; created_at: string;
 }
 export interface ShortLinkDoc {
-  id: number; workspace_id: number; code: string; url: string; title: string | null;
-  clicks: number; created_at: string;
+  id: number; workspace_id: number; code: string; url: string; title: string; utm: string;
+  post_id: number | null; channel_id: number | null; clicks: number; last_clicked_at: string | null; created_at: string;
 }
 export interface LinkClicksDailyDoc { link_id: number; day: string; clicks: number; }
 export interface PostMetricsDoc {
-  id: number; post_target_id: number; workspace_id: number; channel_id: number; platform: string;
-  day: string; impressions: number; reach: number; likes: number; comments: number;
-  shares: number; clicks: number; fetched_at: string;
+  id: number; target_id: number; post_id: number; channel_id: number; workspace_id: number; fetched_at: string;
+  views: number | null; impressions: number | null; reach: number | null; likes: number | null;
+  comments: number | null; shares: number | null; saves: number | null; clicks: number | null; quotes: number | null;
 }
 export interface PlatformUsageDailyDoc {
   platform: string; day: string; posts: number; uploads: number;
@@ -139,18 +141,20 @@ export interface PostAttemptDoc {
   started_at: string; duration_ms: number;
 }
 export interface ApiKeyDoc {
-  id: number; user_id: number; name: string; key_hash: string; key_prefix: string;
+  id: number; workspace_id: number; user_id: number; name: string; key_hash: string; prefix: string;
   last_used_at: string | null; created_at: string;
 }
 export interface UsageMonthlyDoc {
-  user_id: number; month: string; scheduled: number; x_posts: number; ai: number;
+  user_id: number; month: string; posts_scheduled: number; x_posts: number; ai_requests: number;
+  quota_alerts?: string | null;
 }
 export interface NotifyChannelDoc {
-  id: number; workspace_id: number | null; type: string; name: string; config: string;
-  events: string; is_active: number; created_at: string;
+  id: number; workspace_id: number; created_by: number | null; type: string; name: string; config: string;
+  events: string; is_active: number; created_at: string; updated_at: string;
 }
 export interface AlertLogDoc {
-  id: number; channel_id: number | null; event: string; payload: string; status: string; created_at: string;
+  id: number; workspace_id: number | null; post_id: number | null; channel_id: number | null;
+  event: string; ok: number; error: string | null; created_at: string;
 }
 export interface ConnectSessionDoc {
   id: number; token_hash: string; user_id: number; workspace_id: number; platform: string;

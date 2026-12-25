@@ -1,7 +1,7 @@
 import "server-only";
 import crypto from "node:crypto";
 import { disconnectChannel, updateChannelProfile } from "@/lib/channels";
-import { getDb, now } from "@/lib/db";
+import { getDb, nextId, now } from "@/lib/db";
 import type { Settings } from "@/lib/settings";
 import type { Platform } from "@/social/types";
 
@@ -50,13 +50,17 @@ export function metaSecrets(s: Settings): Array<{ secret: string; platforms: Pla
 /** Channels connected by the person a signed_request is about (by account id or Meta user id). */
 async function channelsOf(userId: string, platforms: Platform[], connectedOnly = false) {
   const db = await getDb();
-  let q = db
-    .selectFrom("channels")
-    .select(["id", "workspace_id", "external_id", "meta"])
-    .where("platform", "in", platforms)
-    .where((eb) => eb.or([eb("external_id", "=", userId), eb("meta", "like", `%"metaUserId":"${userId}"%`)]));
-  if (connectedOnly) q = q.where("status", "!=", "disconnected");
-  return q.execute();
+  return db.channels
+    .find(
+      {
+        platform: { $in: platforms },
+        // userId is already stripped to [0-9A-Za-z-] by the callers, so it is safe inside a regex.
+        $or: [{ external_id: userId }, { meta: { $regex: `"metaUserId":"${userId}"` } }],
+        ...(connectedOnly ? { status: { $ne: "disconnected" as const } } : {}),
+      },
+      { projection: { _id: 0, id: 1, workspace_id: 1, external_id: 1, meta: 1 } },
+    )
+    .toArray();
 }
 
 /**
@@ -76,18 +80,18 @@ export async function handleDeletion(request: SignedRequest, platforms: Platform
   const db = await getDb();
   const userId = request.user_id.replace(/[^0-9A-Za-z-]/g, "").slice(0, 100);
   const code = crypto.randomBytes(10).toString("hex");
-  await db.insertInto("data_deletion_requests").values({ code, platform: label, external_user_id: userId, channels_deleted: 0, status: "received", created_at: now() }).execute();
+  await db.data_deletion_requests.insertOne({ id: await nextId(db, "data_deletion_requests"), code, platform: label, external_user_id: userId, channels_deleted: 0, status: "received", created_at: now(), completed_at: null });
   const rows = await channelsOf(userId, platforms);
   for (const row of rows) {
     await disconnectChannel({ id: row.id, workspaceId: row.workspace_id });
     await updateChannelProfile(row.id, { name: "Deleted account", handle: "", avatarUrl: "", profileUrl: "", meta: { deletedByRequest: code } });
   }
-  await db.updateTable("data_deletion_requests").set({ channels_deleted: rows.length, status: "completed", completed_at: now() }).where("code", "=", code).execute();
+  await db.data_deletion_requests.updateOne({ code }, { $set: { channels_deleted: rows.length, status: "completed", completed_at: now() } });
   return { code, deleted: rows.length };
 }
 
 export async function getDeletionRequest(code: string) {
   if (!/^[a-f0-9]{20}$/.test(code)) return undefined;
   const db = await getDb();
-  return db.selectFrom("data_deletion_requests").selectAll().where("code", "=", code).executeTakeFirst();
+  return (await db.data_deletion_requests.findOne({ code }, { projection: { _id: 0 } })) ?? undefined;
 }
