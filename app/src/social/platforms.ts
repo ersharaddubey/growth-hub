@@ -682,7 +682,7 @@ export const PLATFORM_CAPABILITIES: Record<Platform, PlatformCapabilities> = {
       minCarousel: 1,
       mixed: false,
       maxVideos: 0,
-      image: { types: ["image/jpeg", "image/png", "image/webp"], maxBytes: 20 * MB, minAspect: null, maxAspect: null, minWidth: null, maxWidth: null },
+      image: { types: ["image/jpeg", "image/png"], maxBytes: 20 * MB, minAspect: null, maxAspect: null, minWidth: null, maxWidth: null },
       gif: null,
       video: null,
       transfer: "url",
