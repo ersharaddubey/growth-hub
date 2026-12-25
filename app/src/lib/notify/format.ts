@@ -27,8 +27,6 @@ export const EVENT_COLORS: Record<NotifyEvent, string> = {
   channel_expiring: "#d97706",
   channel_disconnected: "#dc2626",
   rss_failed: "#d97706",
-  quota_warning: "#d97706",
-  quota_reached: "#dc2626",
   test: "#1d5bd8",
 };
 
@@ -40,14 +38,11 @@ const SUBJECT_PREFIX: Record<NotifyEvent, string> = {
   channel_expiring: "Reconnect soon",
   channel_disconnected: "Reconnect needed",
   rss_failed: "RSS feed",
-  quota_warning: "Usage 80%",
-  quota_reached: "Usage limit reached",
   test: "Test",
 };
 
 /** True for events that need attention (red / "Attention" styling). */
 export function isProblem(event: NotifyEvent): boolean {
-  return event === "post_failed" || event === "channel_disconnected" || event === "quota_reached";
 }
 
 export interface NotificationText {
@@ -81,8 +76,6 @@ const FACT_LABELS: Record<string, string> = {
   feed: "Feed",
   error: "Error",
   used: "Used",
-  limit: "Plan limit",
-  quota: "Limit",
 };
 
 export function describeNotification(p: NotifyPayload, siteName: string): NotificationText {
@@ -115,12 +108,6 @@ export function describeNotification(p: NotifyPayload, siteName: string): Notifi
       break;
     case "rss_failed":
       title = `An RSS feed can't be read in ${ws}`;
-      break;
-    case "quota_warning":
-      title = "You have used 80% of your plan's limit";
-      break;
-    case "quota_reached":
-      title = "You have reached your plan's limit";
       break;
     case "test":
       title = `Test notification from ${siteName}`;
