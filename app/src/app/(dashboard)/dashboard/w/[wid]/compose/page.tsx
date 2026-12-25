@@ -130,7 +130,6 @@ export default async function ComposePage({ params, searchParams }: { params: Pr
         initial={initial}
         initialMedia={media}
         canPublish={canPublish}
-        aiEnabled={entitlements.allowAi && ai}
         canUpload={!isDemoMode()}
         knownLabels={labels}
         utm={{ source: utm.source, medium: utm.medium, campaign: utm.campaign }}
