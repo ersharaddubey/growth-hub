@@ -1,7 +1,7 @@
 import { AnalyticsShowcase } from "@/components/site/landing/analytics-showcase";
 import { CalendarShowcase } from "@/components/site/landing/calendar-showcase";
 import { Features } from "@/components/site/landing/features";
-import { Hero, ProofStrip } from "@/components/site/landing/hero";
+import { Hero } from "@/components/site/landing/hero";
 import { HowItWorks } from "@/components/site/landing/how-it-works";
 import { LandingStyles } from "@/components/site/landing/mock-kit";
 import { Networks } from "@/components/site/landing/networks";
@@ -21,7 +21,6 @@ export default async function HomePage() {
     <>
       <LandingStyles />
       <Hero t={t} title={heroTitle} subtitle={heroSubtitle} signedIn={Boolean(user)} locale={lc} />
-      {settings.show_stats_on_home ? <ProofStrip t={t} /> : null}
       <HowItWorks t={t} locale={lc} />
       <Features t={t} />
       <CalendarShowcase t={t} locale={lc} />
