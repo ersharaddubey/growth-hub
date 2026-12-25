@@ -10,8 +10,6 @@ export async function ensureIndexes(c: Collections): Promise<void> {
     c.sessions.createIndex({ expires_at: 1 }),
     c.password_resets.createIndex({ token_hash: 1 }, { unique: true }),
     c.password_resets.createIndex({ expires_at: 1 }),
-    c.plans.createIndex({ id: 1 }, { unique: true }),
-    c.plans.createIndex({ is_active: 1, sort_order: 1 }),
     c.pages.createIndex({ slug: 1 }, { unique: true }),
     c.workspaces.createIndex({ id: 1 }, { unique: true }),
     c.workspaces.createIndex({ owner_id: 1 }),
