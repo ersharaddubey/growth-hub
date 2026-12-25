@@ -1,6 +1,6 @@
 import "server-only";
 import { getDb, nextId, now } from "./db";
-import type { ChannelRow } from "./db/schema";
+import type { ChannelRow } from "./db/types";
 import { decryptSecret, encryptSecret } from "./crypto";
 import { atLimit, type Entitlements } from "./plans";
 import { REFUNDABLE_TARGET_STATUSES, releaseTargetsQuota } from "./usage";
