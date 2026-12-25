@@ -195,7 +195,7 @@ export async function getMediaInfo(workspaceId: number, ids: number[]): Promise<
     width: r.width,
     height: r.height,
     duration: r.duration === null || r.duration === undefined ? null : Number(r.duration),
-    altText: r.alt_text || null,
+    altText: r.alt_text ?? "",
     url: r.url,
   }));
 }
