@@ -158,8 +158,8 @@ export const pinterestDriver: PlatformDriver = {
         account: {
           name: asString(board.name) || channel.name,
           handle: asString(me.username) ? `@${asString(me.username)} · ${asString(board.name)}` : channel.handle,
-          avatarUrl: asString(me.profile_image) || channel.meta.avatarUrl as string || "",
-          profileUrl: asString(board.url) || channel.meta.boardUrl as string || channel.profileUrl,
+          avatarUrl: asString(me.profile_image) || "",
+          profileUrl: asString(board.url) || asString(channel.meta.boardUrl),
           meta: { ...channel.meta, username: asString(me.username), boardName: asString(board.name) },
         },
       };
@@ -224,7 +224,6 @@ export const pinterestDriver: PlatformDriver = {
         if (Number.isFinite(since) && Number.isFinite(created) && created < since - 60_000) continue;
         if (asString(pin.description).trim() === expected && asString(pin.id)) {
           const id = asString(pin.id);
-          await input.channel.credentials; // keep this method side-effect free; engine persists the result.
           return { externalId: id, permalink: pinUrl(id) };
         }
       }
