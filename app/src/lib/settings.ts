@@ -4,13 +4,13 @@ import { getDb } from "./db";
 export const SETTING_DEFAULTS = {
   // General
   site_name: "Growth Hub",
-  site_tagline: "Plan, approve and publish social posts everywhere",
+  site_tagline: "Your private workspace for social media publishing and analytics.",
   site_url: "",
   site_email: "support@example.com",
   logo: "",
   logo_dark: "",
   favicon: "",
-  footer_text: "Social media scheduling, approvals and analytics for creators, teams and agencies.",
+  footer_text: "Plan, schedule and publish social content across your connected networks.",
   copyright_text: "© {year} {site_name}. All rights reserved.",
 
   // Appearance
@@ -21,9 +21,9 @@ export const SETTING_DEFAULTS = {
     "Write a post once, adapt it for every network, get it approved and let the queue publish it at the right time, with first comments, threads and analytics built in.",
 
   // SEO
-  meta_title: "Growth Hub — Social Media Scheduler for Teams & Agencies",
+  meta_title: "Growth Hub — Private Social Media Publishing Dashboard",
   meta_description:
-    "Schedule posts to Facebook, Instagram, Threads, X, LinkedIn, YouTube, Bluesky, Mastodon, Telegram and Discord with a calendar, queue slots, approvals, first comments and analytics.",
+    "Manage and schedule posts across Facebook, Instagram, Threads, X, LinkedIn, YouTube, Bluesky, Mastodon, Telegram, Discord and Pinterest from one private dashboard.",
   og_image: "",
   google_site_verification: "",
   bing_site_verification: "",
