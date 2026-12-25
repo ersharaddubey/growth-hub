@@ -18,7 +18,8 @@ function pinterestError(ctx: DriverContext, res: HttpResponse): DriverError {
   const d = asRecord(res.data);
   const code = asString(d.code) || asString(d.error);
   const base = { status: res.status, code, platform: P };
-  if (res.status === 401 || res.status === 403) return new DriverError(message, "auth", base);
+  if (res.status === 401) return new DriverError(message, "auth", base);
+  if (res.status === 403) return new DriverError(message, "validation", base);
   if (res.status === 429) return new DriverError(message, "rate_limit", { ...base, retryAfterMs: 60_000 });
   if (res.status === 413) return new DriverError(message, "media", base);
   if (res.status >= 500) return new DriverError(message, "network", base);
