@@ -34,12 +34,6 @@ const FEATURES: Array<{ icon: typeof CalendarDays; key: string; accent?: string 
 ];
 
 export function Features({ t }: { t: Translator }) {
-  const saas: Array<[typeof CalendarDays, string]> = [
-    [Building2, t("home.saas.brand")],
-    [CreditCard, t("home.saas.payments")],
-    [LayoutDashboard, t("home.saas.admin")],
-    [Languages, t("home.saas.lang")],
-  ];
   return (
     <section id="features" aria-labelledby="features-title" className="scroll-mt-16 py-24 sm:py-28">
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
@@ -61,15 +55,6 @@ export function Features({ t }: { t: Translator }) {
           ))}
         </ul>
 
-        {/* Built to resell: the SaaS side of the product. */}
-        <div className="relative mt-6 overflow-hidden rounded-2xl bg-[#1e1b4b] px-6 py-7 text-white sm:px-8 dark:bg-[#17153a]">
-          <div aria-hidden className="absolute -end-20 -top-24 size-72 rounded-full bg-primary/60 blur-[90px]" />
-          <div aria-hidden className="absolute -start-10 -bottom-28 size-60 rounded-full bg-violet-500/30 blur-[90px]" />
-          <div className="relative grid grid-cols-1 items-center gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.6fr)]">
-            <div>
-              <h3 className="text-xl font-bold tall-script:leading-snug">{t("home.saas.title")}</h3>
-              <p className="mt-1.5 text-sm leading-relaxed text-white/70">{t("home.saas.text")}</p>
-            </div>
             <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               {saas.map(([Icon, label]) => (
                 <li key={label} className="flex items-center gap-3 rounded-xl bg-white/[0.06] px-3.5 py-2.5 text-sm font-medium ring-1 ring-white/10 ring-inset">
