@@ -45,7 +45,7 @@ function channelProblems<C extends { status: string; platform: Platform; tokenEx
   return out;
 }
 
-/** Workspace home: what needs attention, the next posts, this week's results, plan usage and setup. */
+/** Workspace home: what needs attention, the next posts, this week's results, publishing activity and setup. */
 export default async function WorkspaceHome({ params, searchParams }: { params: Promise<{ wid: string }>; searchParams: Promise<{ created?: string }> }) {
   const { workspace, role } = await requireWorkspace((await params).wid);
   const [query, t, locale, entitlements, channels, counts, usage, seats, members, upcoming, failed, pending, week] = await Promise.all([
