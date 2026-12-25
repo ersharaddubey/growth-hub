@@ -78,7 +78,7 @@ export function UserForm({ user, plans, isSelf }: { user: EditableUser; plans: A
       {user.id && !isSelf ? (
         <section className="rounded-xl border border-red-200 bg-surface p-6 dark:border-red-900">
           <h2 className="font-sans text-sm font-semibold tracking-normal">Delete user</h2>
-          <p className="mt-1 text-sm text-muted">Permanently removes the account with the workspaces it owns (channels, posts, media, notification channels and API keys) and its memberships in other workspaces. Payment records are kept for your bookkeeping.</p>
+          <p className="mt-1 text-sm text-muted">Permanently removes the account with the workspaces it owns (channels, posts, media, notification channels and API keys) and its memberships in other workspaces. Account credentials and owned publishing data are removed.</p>
           {deleteError ? <Alert tone="error" className="mt-3">{deleteError}</Alert> : null}
           <Button
             variant="danger"
