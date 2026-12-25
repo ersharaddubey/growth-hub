@@ -1,7 +1,7 @@
 import "server-only";
 import Stripe from "stripe";
 import { getDb, now } from "../db";
-import type { Plan } from "../db/schema";
+import type { Plan } from "../db/types";
 import { getSettings } from "../settings";
 import { planPrice, recordPaidPayment, type BillingCycle } from "./index";
 
