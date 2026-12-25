@@ -303,7 +303,7 @@ export const MESSAGES = {
   "home.faq6q": "Is there an AI writer?",
   "home.faq6a": "Yes. The AI assistant in the composer rewrites a post for a network and tone, shortens or translates it, drafts one from a topic and suggests hashtags and first comments. It works with any OpenAI-compatible API (OpenAI, Groq, OpenRouter, a local Ollama and more) or with Anthropic, using the platform's own API key, on plans that include it.",
   "home.faq7q": "Does it run on shared hosting or Vercel?",
-  "home.faq7a": "It runs wherever Node.js 20.9 or newer runs: a VPS, Docker, or cPanel hosting with Node.js app support. PHP-only shared hosting won't work. It also deploys to Vercel with a cloud MySQL database and S3, R2 or Vercel Blob for media. To publish on time, a cron job or the included worker calls the scheduler every minute.",
+  "home.faq7a": "It runs wherever Node.js 20.9 or newer runs: a VPS, Docker, or cPanel hosting with Node.js app support. PHP-only shared hosting won't work. It also deploys to Vercel with MongoDB and S3, R2 or Vercel Blob for media. To publish on time, a cron job or the included worker calls the scheduler every minute.",
   // Final call to action
   "home.ctaBadge": "Your next month, planned today",
   "home.ctaTitle": "Plan in an afternoon. Stay consistent all month.",
