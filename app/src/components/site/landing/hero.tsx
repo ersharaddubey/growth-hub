@@ -37,12 +37,9 @@ export function Hero({ t, title, subtitle, signedIn, locale }: { t: Translator; 
           <p className="mx-auto mt-6 max-w-[54ch] animate-tz-rise text-lg leading-relaxed text-muted [animation-delay:160ms] motion-reduce:animate-none lg:mx-0">{subtitle}</p>
 
           <div className="mt-9 flex animate-tz-rise flex-wrap justify-center gap-3 [animation-delay:240ms] motion-reduce:animate-none lg:justify-start">
-            <Link href={signedIn ? "/dashboard" : "/register"} className={buttonClass("primary", "lg", "group shadow-lg shadow-primary/30")}>
+            <Link href={signedIn ? "/dashboard" : "/login"} className={buttonClass("primary", "lg", "group shadow-lg shadow-primary/30")}>
               {signedIn ? t("nav.dashboard") : t("home.ctaStart")}
               <ArrowRight aria-hidden className="transition-transform group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5" />
-            </Link>
-            <Link href="/pricing" className={buttonClass("outline", "lg")}>
-              {t("home.ctaPricing")}
             </Link>
           </div>
 
