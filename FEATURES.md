@@ -20,17 +20,17 @@
 
 ## A. Branding Cleanup (Queuezen → Growth Hub)
 
-**Status:** In progress
+**Status:** Mostly done (batch 1 complete)
 
 - [x] `app/package.json` name → `growth-hub`
 - [x] Main README + HUB.md updated
 - [x] `app/ecosystem.config.cjs` → growth-hub / growth-hub-worker
-- [ ] Remaining references in:
-  - `app/scripts/worker.mjs`
-  - `app/scripts/diagnose-network.mjs`
-  - Log prefixes `[queuezen]`
-  - Setup guides, error messages, language files
-  - Environment variable names (`QUEUEZEN_*` → keep for compatibility or migrate)
+- [x] `app/scripts/worker.mjs` (comments + header)
+- [x] `app/scripts/diagnose-network.mjs`
+- [x] `MONGODB_MIGRATION.md` (db name example)
+- [ ] Remaining internal log prefixes `[queuezen]` in some `src/lib/*` files
+- [ ] Setup-guide / error messages that mention Queuezen
+- [ ] Language packs (if any leftover strings)
 
 **Goal:** Zero visible "Queuezen" in UI, docs, logs and process names.
 
@@ -97,7 +97,7 @@ Ek click me multiple Facebook Pages + Instagram + Threads + Telegram pe post kar
 7. Best-time heatmap for scheduling
 
 ### Priority Development Order
-1. Branding cleanup (A)
+1. Branding cleanup (A) — in progress
 2. Channel Groups + Composer multi-select (B)
 3. Better Bulk CSV + templates
 4. First-comment automation (hashtags/links)
@@ -116,7 +116,7 @@ Ek click me multiple Facebook Pages + Instagram + Threads + Telegram pe post kar
 
 ## Next concrete tasks
 
-- [ ] Finish remaining Queuezen → Growth Hub string replacements
+- [x] Branding batch 1 (worker, diagnose, ecosystem, Mongo docs)
+- [ ] Finish remaining internal `[queuezen]` log strings
 - [ ] Add `channel_groups` model + CRUD
 - [ ] Composer: Group selector + "Select all Pages" buttons
-- [ ] Update this file as items complete
