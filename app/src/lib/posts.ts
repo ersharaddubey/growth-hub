@@ -195,7 +195,7 @@ export async function getMediaInfo(workspaceId: number, ids: number[]): Promise<
     width: r.width,
     height: r.height,
     duration: r.duration === null || r.duration === undefined ? null : Number(r.duration),
-    altText: (r as any).alt_text ?? r.alt ?? null,
+    altText: r.alt_text || null,
     url: r.url,
   }));
 }
@@ -561,7 +561,7 @@ export async function deletePost(workspace: Pick<WorkspaceRecord, "id" | "ownerI
   const db = await getDb();
   const targetIds = post.targets.map((t) => t.id);
   if (targetIds.length) {
-    await db.post_metrics.deleteMany({ post_target_id: { $in: targetIds } });
+    await db.post_metrics.deleteMany({ target_id: { $in: targetIds } });
   }
   await db.post_targets.deleteMany({ post_id: post.id });
   await db.post_comments.deleteMany({ post_id: post.id });
