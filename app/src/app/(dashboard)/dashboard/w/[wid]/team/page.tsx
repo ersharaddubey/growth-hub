@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Crown, LogOut, MailPlus, Trash2 } from "lucide-react";
+import { LogOut, MailPlus, Trash2 } from "lucide-react";
 import { removeMemberAction, revokeInviteAction } from "@/app/actions/dashboard/workspace";
 import { ActionButton } from "@/components/dashboard/actions";
 import { Initial } from "@/components/dashboard/kit";
@@ -9,7 +9,6 @@ import { DashHeader, DTable, DTd, DTh, Meter, Panel } from "@/components/dashboa
 import { InviteForm } from "@/components/dashboard/workspace-forms";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { ButtonLink } from "@/components/ui/button";
 import { getMemberActivity } from "@/lib/approvals";
 import { formatDateTime, formatNumber, formatRelative } from "@/lib/dash-format";
 import { requireWorkspace } from "@/lib/dashboard";
@@ -67,12 +66,6 @@ export default async function TeamPage({ params }: { params: Promise<{ wid: stri
           {full ? (
             <Alert tone="warning" title={t("dash.team.fullTitle")}>
               <p>{t("dash.team.fullText")}</p>
-              {workspace.ownerId === user.id ? (
-                <ButtonLink href="/pricing" size="sm" className="mt-3">
-                  <Crown aria-hidden />
-                  {t("dash.banner.cta")}
-                </ButtonLink>
-              ) : null}
             </Alert>
           ) : null}
           {/* Stays mounted when the last seat was just used, so the new invite link remains visible. */}
