@@ -1,4 +1,4 @@
-/** Document shapes for MongoDB collections. See MONGODB_MIGRATION.md */
+/** Document shapes for MongoDB collections.  */
 export interface SettingsDoc { key: string; value: string | null; }
 export interface UserDoc {
   id: number; name: string; email: string; password_hash: string;
