@@ -1,7 +1,7 @@
 import "server-only";
 import crypto from "node:crypto";
 import { getDb, nextId, now } from "./db";
-import type { User } from "./db/schema";
+import type { User } from "./db/types";
 import { randomToken } from "./tokens";
 import { getMembership, getWorkspaceEntitlements, type WorkspaceRecord } from "./workspaces";
 import { roleCan } from "@/social/normalize";
