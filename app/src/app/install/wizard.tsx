@@ -123,7 +123,7 @@ export function InstallWizard({ requirements }: { requirements: Requirement[] })
         <Card title="Database (MongoDB)" icon={<Database className="size-5" />}>
           <input type="hidden" name="driver" value="mongodb" />
           <Alert tone="info" className="mb-5">
-            This app uses <strong>MongoDB only</strong>. MySQL and SQLite support have been removed.
+            This app connects to MongoDB for all application data.
           </Alert>
           <div className="grid gap-4">
             <Field
