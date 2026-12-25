@@ -9,12 +9,7 @@ import type {
   SessionDoc,
   PasswordResetDoc,
   PlanDoc,
-  PaymentDoc,
   PageDoc,
-  ContactMessageDoc,
-  LanguageDoc,
-  TranslationDoc,
-  BlogPostDoc,
   WorkspaceDoc,
   WorkspaceMemberDoc,
   WorkspaceInviteDoc,
@@ -49,12 +44,7 @@ export interface Collections {
   sessions: Collection<SessionDoc>;
   password_resets: Collection<PasswordResetDoc>;
   plans: Collection<PlanDoc>;
-  payments: Collection<PaymentDoc>;
   pages: Collection<PageDoc>;
-  contact_messages: Collection<ContactMessageDoc>;
-  languages: Collection<LanguageDoc>;
-  translations: Collection<TranslationDoc>;
-  blog_posts: Collection<BlogPostDoc>;
   workspaces: Collection<WorkspaceDoc>;
   workspace_members: Collection<WorkspaceMemberDoc>;
   workspace_invites: Collection<WorkspaceInviteDoc>;
@@ -115,12 +105,7 @@ function bindCollections(db: Db): Collections {
     sessions: col<SessionDoc>("sessions"),
     password_resets: col<PasswordResetDoc>("password_resets"),
     plans: col<PlanDoc>("plans"),
-    payments: col<PaymentDoc>("payments"),
     pages: col<PageDoc>("pages"),
-    contact_messages: col<ContactMessageDoc>("contact_messages"),
-    languages: col<LanguageDoc>("languages"),
-    translations: col<TranslationDoc>("translations"),
-    blog_posts: col<BlogPostDoc>("blog_posts"),
     workspaces: col<WorkspaceDoc>("workspaces"),
     workspace_members: col<WorkspaceMemberDoc>("workspace_members"),
     workspace_invites: col<WorkspaceInviteDoc>("workspace_invites"),
