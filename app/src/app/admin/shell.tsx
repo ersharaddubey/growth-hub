@@ -5,14 +5,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   PanelsTopLeft,
-  CreditCard,
   ExternalLink,
-  FileText,
   Gauge,
-  Inbox,
-  Languages,
-  Layers,
-  Newspaper,
   LogOut,
   Menu,
   Server,
@@ -29,13 +23,7 @@ import { cn } from "@/lib/utils";
 const NAV = [
   { href: "/admin", label: "Dashboard", icon: Gauge, exact: true },
   { href: "/admin/users", label: "Users", icon: Users },
-  { href: "/admin/plans", label: "Plans", icon: Layers },
   { href: "/admin/platforms", label: "Platforms", icon: Share2 },
-  { href: "/admin/payments", label: "Payments", icon: CreditCard, badge: "payments" as const },
-  { href: "/admin/pages", label: "Pages", icon: FileText },
-  { href: "/admin/blog", label: "Blog", icon: Newspaper },
-  { href: "/admin/languages", label: "Languages", icon: Languages },
-  { href: "/admin/messages", label: "Messages", icon: Inbox, badge: "messages" as const },
   { href: "/admin/settings/general", label: "Settings", icon: Settings, match: "/admin/settings" },
   { href: "/admin/system", label: "System", icon: Server },
 ];
@@ -45,7 +33,6 @@ export function AdminShell({
   logo,
   logoDark,
   user,
-  badges,
   demo,
   defaultTheme,
   children,
@@ -54,7 +41,6 @@ export function AdminShell({
   logo: string;
   logoDark: string;
   user: { name: string; email: string };
-  badges: { messages: number; payments: number };
   demo: boolean;
   defaultTheme: ThemeChoice;
   children: ReactNode;
@@ -71,7 +57,6 @@ export function AdminShell({
       <ul className="space-y-0.5">
         {NAV.map((item) => {
           const active = item.exact ? pathname === item.href : pathname.startsWith(item.match ?? item.href);
-          const count = item.badge ? badges[item.badge] : 0;
           return (
             <li key={item.href}>
               <Link
@@ -84,9 +69,6 @@ export function AdminShell({
               >
                 <item.icon className="size-[18px]" aria-hidden />
                 {item.label}
-                {count > 0 ? (
-                  <span className="ml-auto rounded-full bg-primary px-1.5 py-0.5 text-[11px] leading-none text-white">{count}</span>
-                ) : null}
               </Link>
             </li>
           );
