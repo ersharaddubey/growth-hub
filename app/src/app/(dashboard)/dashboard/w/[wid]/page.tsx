@@ -279,11 +279,6 @@ export default async function WorkspaceHome({ params, searchParams }: { params: 
               <Meter label={t("dash.home.meterChannels")} used={quota.used} limit={quota.limit} usedText={num(quota.used)} limitText={limitText(quota.limit)} critical />
               <Meter label={t("dash.home.meterSeats")} used={seats} limit={entitlements.maxMembers} usedText={num(seats)} limitText={limitText(entitlements.maxMembers)} />
               {x.allowed ? <Meter label={t("dash.home.meterX")} used={usage.xPosts} limit={x.limit} usedText={num(usage.xPosts)} limitText={limitText(x.limit)} critical /> : <p className="text-sm text-muted">{t("dash.home.noX")}</p>}
-              {entitlements.allowAi ? (
-                <Meter label={t("dash.home.meterAi")} used={usage.aiRequests} limit={entitlements.maxAiMonthly} usedText={num(usage.aiRequests)} limitText={limitText(entitlements.maxAiMonthly)} critical />
-              ) : (
-                <p className="text-sm text-muted">{t("dash.home.noAi")}</p>
-              )}
             </div>
             {isOwner && !entitlements.isPremium ? (
               <ButtonLink href="/pricing" size="sm" variant="secondary" className="mt-4 w-full">
