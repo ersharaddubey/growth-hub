@@ -108,38 +108,6 @@ export const SETTING_SECTIONS: SettingSection[] = [
     ],
   },
   {
-    slug: "ai",
-    title: "AI",
-    description: "The AI assistant in the composer: rewrite for a network, shorten, hashtags, translate and first-comment ideas. Your key, your costs.",
-    fields: [
-      {
-        key: "ai_provider",
-        label: "Provider",
-        type: "select",
-        options: [
-          { value: "none", label: "Off" },
-          { value: "openai", label: "OpenAI-compatible (OpenAI, Groq, OpenRouter, Together, Ollama…)" },
-          { value: "anthropic", label: "Anthropic (Claude)" },
-        ],
-        hint: "Plans also need \"AI assistant\" switched on (Admin → Plans), with an optional monthly request limit.",
-      },
-      {
-        key: "ai_base_url",
-        label: "API base URL",
-        type: "url",
-        group: "OpenAI-compatible",
-        placeholder: "https://api.openai.com/v1",
-        hint: "OpenAI: https://api.openai.com/v1 · Groq: https://api.groq.com/openai/v1 · OpenRouter: https://openrouter.ai/api/v1 · Ollama: http://localhost:11434/v1. The /chat/completions endpoint is used.",
-      },
-      { key: "ai_api_key", label: "API key", type: "password", group: "OpenAI-compatible", hint: "Stored on the server only; never sent to browsers. Ollama needs no key." },
-      { key: "ai_model", label: "Model", type: "text", group: "OpenAI-compatible", placeholder: "e.g. gpt-4.1-mini, llama-3.3-70b-versatile, llama3.2", pattern: "^[A-Za-z0-9_./:@-]{1,120}$", patternError: "Enter a model id like gpt-4.1-mini." },
-      { key: "ai_anthropic_key", label: "API key", type: "password", group: "Anthropic", placeholder: "sk-ant-…", hint: "From console.anthropic.com → API keys. Uses the Messages API." },
-      { key: "ai_anthropic_model", label: "Model", type: "text", group: "Anthropic", placeholder: "claude-opus-5-5", pattern: "^[A-Za-z0-9_./:@-]{1,120}$", patternError: "Enter a model id like claude-opus-5-5." },
-      { key: "ai_max_tokens", label: "Max output tokens", type: "number", group: "Limits", hint: "Upper bound of one answer (captions are short; 1024 is plenty)." },
-      { key: "ai_rate_per_minute", label: "Requests per member per minute", type: "number", group: "Limits", hint: "Protects your key from bursts. Monthly limits are set per plan." },
-    ],
-  },
-  {
     slug: "automation",
     title: "Automation",
     description: "RSS auto-posting, evergreen recycling and analytics collection.",
