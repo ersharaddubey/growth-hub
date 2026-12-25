@@ -1,9 +1,7 @@
 import "server-only";
 import crypto from "node:crypto";
 import fs from "node:fs";
-import type { Kysely } from "kysely";
-import { getDb } from "./db";
-import type { Database } from "./db/schema";
+import { getDb, type Collections } from "./db";
 import { storagePath } from "./config";
 
 /**
@@ -57,18 +55,14 @@ function writeConfigSecret(secret: string): boolean {
   }
 }
 
-async function dbSecret(create: string | null, conn?: Kysely<Database>): Promise<string> {
+async function dbSecret(create: string | null, conn?: Collections): Promise<string> {
   const db = conn ?? (await getDb());
-  const row = await db.selectFrom("settings").select("value").where("key", "=", "app_secret").executeTakeFirst();
+  const row = await db.settings.findOne({ key: "app_secret" });
   if (row?.value && row.value.length >= MIN_SECRET) return row.value;
   if (!create) return "";
-  try {
-    await db.insertInto("settings").values({ key: "app_secret", value: create }).execute();
-    return create;
-  } catch {
-    const again = await db.selectFrom("settings").select("value").where("key", "=", "app_secret").executeTakeFirst();
-    return again?.value ?? create;
-  }
+  // Upsert that only writes on insert: concurrent processes end up with the same secret.
+  await db.settings.updateOne({ key: "app_secret" }, { $setOnInsert: { key: "app_secret", value: create } }, { upsert: true }).catch(() => undefined);
+  return (await db.settings.findOne({ key: "app_secret" }))?.value ?? create;
 }
 
 /**
@@ -76,7 +70,7 @@ async function dbSecret(create: string | null, conn?: Kysely<Database>): Promise
  * connection to use for the settings fallback: pass the transaction when called while the
  * database is being set up (getDb() would wait for that setup to finish).
  */
-export async function getAppSecret(conn?: Kysely<Database>): Promise<string> {
+export async function getAppSecret(conn?: Collections): Promise<string> {
   if (cachedSecret) return cachedSecret;
   let secret = envSecret() || readConfigSecret() || (await dbSecret(null, conn));
   if (!secret) {

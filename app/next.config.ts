@@ -12,7 +12,7 @@ const nextConfig: NextConfig = {
   // Lets a second development server run from the same folder (NEXT_DIST_DIR=.next-test).
   distDir: process.env.NEXT_DIST_DIR || ".next",
   // Native / server-only packages that must not be bundled.
-  serverExternalPackages: ["mysql2", "nodemailer"],
+  serverExternalPackages: ["mongodb", "nodemailer"],
   experimental: {
     serverActions: {
       // Logo / favicon uploads from the admin panel.

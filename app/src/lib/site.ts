@@ -12,26 +12,11 @@ export const getSiteContext = cache(async () => {
   const [entitlements, footerPages, languages, hasPosts] = await Promise.all([
     getEntitlements(user),
     getDb().then((db) =>
-      db
-        .selectFrom("pages")
-        .select(["slug", "title"])
-        .where("is_published", "=", 1)
-        .where("show_in_footer", "=", 1)
-        .orderBy("id")
-        .execute(),
+      db.pages.find({ is_published: 1, show_in_footer: 1 }).sort({ id: 1 }).project<{ slug: string; title: string }>({ _id: 0, slug: 1, title: 1 }).toArray(),
     ),
     getActiveLanguages(),
     settings.blog_enabled
-      ? getDb().then((db) =>
-          db
-            .selectFrom("blog_posts")
-            .select("id")
-            .where("status", "=", "published")
-            .where("published_at", "<=", new Date().toISOString())
-            .limit(1)
-            .executeTakeFirst()
-            .then(Boolean),
-        )
+      ? getDb().then(async (db) => Boolean(await db.blog_posts.findOne({ status: "published", published_at: { $lte: new Date().toISOString() } })))
       : Promise.resolve(false),
   ]);
   return { settings, user, entitlements, footerPages, locale, languages, blogVisible: hasPosts };

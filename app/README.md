@@ -14,7 +14,6 @@ with limits, four payment gateways, a blog, multi-language/RTL and a full admin 
 Every network is reached through its official API with the operator's own developer apps
 (Admin → Platforms has a setup wizard per network). No scraping, no browser automation, no SDKs.
 
-The complete guide is in [`documentation/index.html`](../documentation/index.html) (open it in a browser).
 
 ## Quick start (local)
 
@@ -24,7 +23,7 @@ npm run dev
 ```
 
 Open http://localhost:3000. You are redirected to the web installer at `/install`.
-Choose **SQLite** for a zero-setup local database (Node.js 22.13+), or **MySQL** for production.
+Enter your MongoDB connection URI (local server or MongoDB Atlas) in the installer.
 
 Meta, X, LinkedIn and Google only accept public `https://` redirect URIs, and Instagram/Threads
 download media from a public URL, so on `localhost` switch on **Admin → Platforms → Simulated
@@ -47,11 +46,7 @@ npm run build
 npm start            # or: node server.js  (cPanel / Passenger / PM2)
 ```
 
-Requirements: Node.js 20.9+ (22.13+ for the SQLite option), MySQL 5.7+/MariaDB 10.3+ (recommended)
-or the built-in SQLite option, **HTTPS on a public domain** (OAuth redirect URIs, media fetched by
-Meta), a **1-minute scheduler** (cron URL or worker), media storage (local disk, S3-compatible or
-Vercel Blob), outbound HTTPS to the networks' APIs, and SMTP for emails. Behind Nginx set
-`client_max_body_size` above the largest video size (the default 1 MB breaks uploads).
+Requirements: Node.js 20.9+, MongoDB (local or Atlas) and **HTTPS on a public domain** for OAuth.
 
 ### Secrets
 
@@ -84,7 +79,7 @@ Something must start ticks:
 
 - **PM2:** `ecosystem.config.cjs` starts the app (`growth-hub`) and the worker (`growth-hub-worker`).
   Export `CRON_SECRET` before `pm2 start ecosystem.config.cjs` (both processes read it).
-- **Docker:** `docker-compose.yml` runs `app`, `worker` and MySQL 8.4; it refuses to start without
+- **Docker:** `docker-compose.yml` runs `app`, `worker` and MongoDB; it refuses to start without
   `CRON_SECRET` in a `.env` file next to it.
 
 ### Media storage
@@ -137,7 +132,7 @@ src/lib/
   notify/, notify-channels.ts   Notification channels and senders, quota notifications
   jobs/, scheduler.ts, lazy-tick.ts   Background jobs (tick lock, lazy mode, cron URL, worker)
   api-keys.ts, api-guard.ts, api-v1.ts   REST API keys, auth + rate limits, helpers
-  db/                      Kysely (MySQL + SQLite), migrations (schema, default plans), seeds,
+  db/                      MongoDB collections, indexes, seeds,
                            demo seed
   i18n/messages.ts         Every interface string in English (source for translations)
 app/(dashboard)/dashboard/w/[wid]/   Workspace dashboard (compose, calendar, queue, posts, media,
@@ -155,7 +150,7 @@ app/api/cron/tick/         Cron URL: runs one scheduler tick (secret required)
 app/api/payments/          Payment gateway callbacks for the platform's own plans
 scripts/worker.mjs         Worker: calls /api/cron/tick every WORKER_INTERVAL_SEC (15 s)
 languages/                 Complete Arabic and Hindi language packs (import in Admin → Languages)
-storage/                   Created at runtime: config.json (+ appSecret), SQLite database, uploads
+storage/                   Created at runtime: config.json (+ appSecret), uploads
 ```
 
 ### Workspaces and routing
@@ -176,7 +171,7 @@ unlimited). Other limits: 0 = unlimited.
 
 `post_targets` (one row per post × channel): `pending → scheduled → claimed → uploading →
 container_created → publishing → published | failed | needs_reauth` (`cancelled` when removed).
-Claims are conditional UPDATEs (safe across lazy tick, cron and worker on MySQL and SQLite);
+Claims are conditional UPDATEs (safe across lazy tick, cron and worker on MongoDB);
 drivers call `saveState()` before each irreversible step (persisted to `upload_state`, guarded by
 the lease token); retries and resumed runs call `driver.findExisting()` first. Post status is
 aggregated from its targets (`published`, `partially_failed`, `failed`, `publishing`).
@@ -187,7 +182,7 @@ aggregated from its targets (`published`, `partially_failed`, `failed`, `publish
 owner's plan needs API access). `GET /channels`, `GET|POST /posts`, `GET|PATCH|DELETE /posts/{id}`,
 `POST /posts/{id}/approve`, `POST /posts/{id}/reject`, `GET|POST /media`, `POST /media/complete`,
 `GET /analytics`. Errors are `{ "error": "…" }` with 401/403/404/409/413/422/429. 600 requests/min
-per key, 120 writes/min. See the documentation for request and response examples.
+per key, 120 writes/min.
 
 ## Scripts
 

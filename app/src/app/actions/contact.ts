@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { getDb, now } from "@/lib/db";
+import { getDb, nextId, now } from "@/lib/db";
 import { getT } from "@/lib/i18n/server";
 import { mailConfigured, sendMail } from "@/lib/mail";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
@@ -36,10 +36,7 @@ export async function sendContactMessage(_prev: FormState, formData: FormData): 
   if (!parsed.success) return { error: parsed.error.issues[0].message };
 
   const db = await getDb();
-  await db
-    .insertInto("contact_messages")
-    .values({ ...parsed.data, ip: ip.slice(0, 64), is_read: 0, created_at: now() })
-    .execute();
+  await db.contact_messages.insertOne({ id: await nextId(db, "contact_messages"), ...parsed.data, ip: ip.slice(0, 64), is_read: 0, created_at: now() });
 
   if (mailConfigured(settings)) {
     // The message is already saved, so a mail failure must not fail the form.

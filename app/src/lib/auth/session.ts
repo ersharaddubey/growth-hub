@@ -65,7 +65,7 @@ export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
   const db = await getDb();
   const session = await db.sessions.findOne({ id: hashToken(token) });
   if (!session || session.expires_at < now()) return null;
-  const user = await db.users.findOne({ id: session.user_id });
+  const user = await db.users.findOne({ id: session.user_id }, { projection: { _id: 0 } });
   if (!user || user.status !== "active") return null;
   const { password_hash: _, ...safe } = user;
   void _;

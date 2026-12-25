@@ -33,7 +33,7 @@ export async function getLanguages(): Promise<Language[]> {
   expireCache();
   if (globalForI18n.__growthHubLanguages) return globalForI18n.__growthHubLanguages;
   const db = await getDb();
-  const rows = await db.selectFrom("languages").selectAll().orderBy("sort_order").orderBy("name").execute();
+  const rows = await db.languages.find({}, { projection: { _id: 0 } }).sort({ sort_order: 1, name: 1 }).toArray();
   globalForI18n.__growthHubLanguages = rows;
   return rows;
 }
@@ -48,7 +48,7 @@ export async function getDictionary(code: string): Promise<Dictionary> {
   const hit = cacheMap.get(code);
   if (hit) return hit;
   const db = await getDb();
-  const rows = await db.selectFrom("translations").select(["key", "value"]).where("lang", "=", code).execute();
+  const rows = await db.translations.find({ lang: code }).toArray();
   const dict: Dictionary = {};
   for (const row of rows) if (row.value) dict[row.key] = row.value;
   cacheMap.set(code, dict);

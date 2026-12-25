@@ -7,7 +7,7 @@ import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { createSession, destroyAllSessions, destroySession, getCurrentUser } from "@/lib/auth/session";
 import { DEMO_MESSAGE } from "@/lib/admin";
 import { isDemoMode } from "@/lib/config";
-import { getDb, now } from "@/lib/db";
+import { getDb, nextId, now } from "@/lib/db";
 import type { Translator } from "@/lib/i18n/messages";
 import { getT } from "@/lib/i18n/server";
 import { mailConfigured, sendMail } from "@/lib/mail";
@@ -36,7 +36,7 @@ export async function login(_prev: FormState, formData: FormData): Promise<FormS
   if (!parsed.success) return { error: parsed.error.issues[0].message };
 
   const db = await getDb();
-  const user = await db.selectFrom("users").selectAll().where("email", "=", parsed.data.email).executeTakeFirst();
+  const user = await db.users.findOne({ email: parsed.data.email });
   if (!user || !(await verifyPassword(parsed.data.password, user.password_hash))) {
     return { error: t("auth.err.wrongCredentials") };
   }
@@ -72,28 +72,26 @@ export async function register(_prev: FormState, formData: FormData): Promise<Fo
   if (!parsed.success) return { error: parsed.error.issues[0].message };
 
   const db = await getDb();
-  const exists = await db.selectFrom("users").select("id").where("email", "=", parsed.data.email).executeTakeFirst();
+  const exists = await db.users.findOne({ email: parsed.data.email });
   if (exists) return { error: t("auth.err.emailTaken") };
 
   const ts = now();
-  const result = await db
-    .insertInto("users")
-    .values({
-      name: parsed.data.name,
-      email: parsed.data.email,
-      password_hash: await hashPassword(parsed.data.password),
-      role: "user",
-      status: "active",
-      plan_id: null,
-      plan_expires_at: null,
-      stripe_customer_id: null,
-      stripe_subscription_id: null,
-      created_at: ts,
-      updated_at: ts,
-    })
-    .executeTakeFirstOrThrow();
+  const userId = await nextId(db, "users");
+  await db.users.insertOne({
+    id: userId,
+    name: parsed.data.name,
+    email: parsed.data.email,
+    password_hash: await hashPassword(parsed.data.password),
+    role: "user",
+    status: "active",
+    plan_id: null,
+    plan_expires_at: null,
+    stripe_customer_id: null,
+    stripe_subscription_id: null,
+    created_at: ts,
+    updated_at: ts,
+  });
 
-  const userId = Number(result.insertId);
   // Every account starts with a personal workspace (in the visitor's time zone when the browser sent it).
   await ensurePersonalWorkspace({ id: userId, name: parsed.data.name }, String(formData.get("timezone") ?? ""));
   await createSession(userId);
@@ -117,22 +115,19 @@ export async function requestPasswordReset(_prev: FormState, formData: FormData)
   if (!parsed.success) return { error: parsed.error.issues[0].message };
 
   const db = await getDb();
-  const user = await db.selectFrom("users").select(["id", "name", "email"]).where("email", "=", parsed.data).executeTakeFirst();
+  const user = await db.users.findOne({ email: parsed.data });
   // Always answer the same way so the form can't be used to discover accounts.
   const message = t("auth.resetSent");
   if (!user) return { success: message };
 
   const token = crypto.randomBytes(32).toString("base64url");
-  await db.deleteFrom("password_resets").where("user_id", "=", user.id).execute();
-  await db
-    .insertInto("password_resets")
-    .values({
-      token_hash: hashToken(token),
-      user_id: user.id,
-      expires_at: new Date(Date.now() + 60 * 60_000).toISOString(),
-      created_at: now(),
-    })
-    .execute();
+  await db.password_resets.deleteMany({ user_id: user.id });
+  await db.password_resets.insertOne({
+    token_hash: hashToken(token),
+    user_id: user.id,
+    expires_at: new Date(Date.now() + 60 * 60_000).toISOString(),
+    created_at: now(),
+  });
 
   try {
     await sendMail({
@@ -154,20 +149,12 @@ export async function resetPassword(_prev: FormState, formData: FormData): Promi
   if (!parsed.success) return { error: parsed.error.issues[0].message };
 
   const db = await getDb();
-  const reset = await db
-    .selectFrom("password_resets")
-    .selectAll()
-    .where("token_hash", "=", hashToken(parsed.data.token))
-    .executeTakeFirst();
+  const reset = await db.password_resets.findOne({ token_hash: hashToken(parsed.data.token) });
   if (!reset || reset.expires_at < now()) {
     return { error: t("auth.err.linkExpired") };
   }
-  await db
-    .updateTable("users")
-    .set({ password_hash: await hashPassword(parsed.data.password), updated_at: now() })
-    .where("id", "=", reset.user_id)
-    .execute();
-  await db.deleteFrom("password_resets").where("user_id", "=", reset.user_id).execute();
+  await db.users.updateOne({ id: reset.user_id }, { $set: { password_hash: await hashPassword(parsed.data.password), updated_at: now() } });
+  await db.password_resets.deleteMany({ user_id: reset.user_id });
   await destroyAllSessions(reset.user_id);
   await createSession(reset.user_id);
   redirect("/account?password=reset");
@@ -184,19 +171,10 @@ export async function updateProfile(_prev: FormState, formData: FormData): Promi
 
   const db = await getDb();
   if (parsed.data.email !== user.email) {
-    const taken = await db
-      .selectFrom("users")
-      .select("id")
-      .where("email", "=", parsed.data.email)
-      .where("id", "!=", user.id)
-      .executeTakeFirst();
+    const taken = await db.users.findOne({ email: parsed.data.email, id: { $ne: user.id } });
     if (taken) return { error: t("auth.err.emailInUse") };
   }
-  await db
-    .updateTable("users")
-    .set({ name: parsed.data.name, email: parsed.data.email, updated_at: now() })
-    .where("id", "=", user.id)
-    .execute();
+  await db.users.updateOne({ id: user.id }, { $set: { name: parsed.data.name, email: parsed.data.email, updated_at: now() } });
   return { success: t("auth.profileSaved") };
 }
 
@@ -210,15 +188,11 @@ export async function changePassword(_prev: FormState, formData: FormData): Prom
   if (!parsed.success) return { error: parsed.error.issues[0].message };
 
   const db = await getDb();
-  const row = await db.selectFrom("users").select("password_hash").where("id", "=", user.id).executeTakeFirstOrThrow();
-  if (!(await verifyPassword(parsed.data.current, row.password_hash))) {
+  const row = await db.users.findOne({ id: user.id });
+  if (!row || !(await verifyPassword(parsed.data.current, row.password_hash))) {
     return { error: t("auth.err.currentWrong") };
   }
-  await db
-    .updateTable("users")
-    .set({ password_hash: await hashPassword(parsed.data.password), updated_at: now() })
-    .where("id", "=", user.id)
-    .execute();
+  await db.users.updateOne({ id: user.id }, { $set: { password_hash: await hashPassword(parsed.data.password), updated_at: now() } });
   await destroyAllSessions(user.id);
   await createSession(user.id);
   return { success: t("auth.passwordChanged") };

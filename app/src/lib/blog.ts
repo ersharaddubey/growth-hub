@@ -15,54 +15,34 @@ async function filled<T extends Partial<Pick<Post, "title" | "excerpt" | "conten
 }
 
 /** Published posts whose publish date has passed, newest first. */
+const published = () => ({ status: "published" as const, published_at: { $lte: now() } });
+const SUMMARY = Object.fromEntries([["_id", 0], ...SUMMARY_COLUMNS.map((c) => [c, 1])]);
+
 export async function getPublishedPosts(page = 1, perPage = 12): Promise<{ posts: PostSummary[]; total: number }> {
   const db = await getDb();
-  const base = db.selectFrom("blog_posts").where("status", "=", "published").where("published_at", "<=", now());
-  const [rows, count] = await Promise.all([
-    base
-      .select([...SUMMARY_COLUMNS])
-      .orderBy("published_at", "desc")
-      .limit(perPage)
-      .offset((page - 1) * perPage)
-      .execute(),
-    base.select((eb) => eb.fn.countAll<number>().as("n")).executeTakeFirst(),
+  const [rows, total] = await Promise.all([
+    db.blog_posts.find(published()).sort({ published_at: -1 }).skip((page - 1) * perPage).limit(perPage).project<PostSummary>(SUMMARY).toArray(),
+    db.blog_posts.countDocuments(published()),
   ]);
-  return { posts: await filled(rows), total: Number(count?.n ?? 0) };
+  return { posts: await filled(rows), total };
 }
 
 export async function getLatestPosts(limit: number, excludeId?: number): Promise<PostSummary[]> {
   const db = await getDb();
-  const rows = await db
-    .selectFrom("blog_posts")
-    .select([...SUMMARY_COLUMNS])
-    .where("status", "=", "published")
-    .where("published_at", "<=", now())
-    .$if(excludeId !== undefined, (qb) => qb.where("id", "!=", excludeId!))
-    .orderBy("published_at", "desc")
-    .limit(limit)
-    .execute();
+  const filter = excludeId === undefined ? published() : { ...published(), id: { $ne: excludeId } };
+  const rows = await db.blog_posts.find(filter).sort({ published_at: -1 }).limit(limit).project<PostSummary>(SUMMARY).toArray();
   return filled(rows);
 }
 
 export async function getPublishedPost(slug: string): Promise<Post | undefined> {
   const db = await getDb();
-  const row = await db
-    .selectFrom("blog_posts")
-    .selectAll()
-    .where("slug", "=", slug)
-    .where("status", "=", "published")
-    .where("published_at", "<=", now())
-    .executeTakeFirst();
+  const row = await db.blog_posts.findOne({ ...published(), slug }, { projection: { _id: 0 } });
   return row ? (await filled([row]))[0] : undefined;
 }
 
 export async function countPostView(id: number): Promise<void> {
   const db = await getDb();
-  await db
-    .updateTable("blog_posts")
-    .set((eb) => ({ views: eb("views", "+", 1) }))
-    .where("id", "=", id)
-    .execute();
+  await db.blog_posts.updateOne({ id }, { $inc: { views: 1 } });
 }
 
 /** Estimated reading time in minutes (at 220 words per minute). */

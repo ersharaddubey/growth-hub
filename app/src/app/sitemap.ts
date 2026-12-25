@@ -9,17 +9,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const settings = await getSettings();
   const db = await getDb();
   const [pages, posts] = await Promise.all([
-    db.selectFrom("pages").select(["slug", "updated_at"]).where("is_published", "=", 1).execute(),
-    settings.blog_enabled
-      ? db
-          .selectFrom("blog_posts")
-          .select(["slug", "updated_at"])
-          .where("status", "=", "published")
-          .where("published_at", "<=", now())
-          .orderBy("published_at", "desc")
-          .limit(5000)
-          .execute()
-      : Promise.resolve([]),
+    db.pages.find({ is_published: 1 }).toArray(),
+    settings.blog_enabled ? db.blog_posts.find({ status: "published", published_at: { $lte: now() } }).sort({ published_at: -1 }).limit(5000).toArray() : Promise.resolve([]),
   ]);
   const url = (path: string) => absoluteUrl(settings, path);
 

@@ -8,7 +8,7 @@ import { formatDateTime } from "@/lib/dash-format";
 
 async function loadPage(slug: string) {
   const db = await getDb();
-  return db.selectFrom("pages").selectAll().where("slug", "=", slug).where("is_published", "=", 1).executeTakeFirst();
+  return db.pages.findOne({ slug, is_published: 1 }, { projection: { _id: 0 } });
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
