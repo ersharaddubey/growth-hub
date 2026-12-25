@@ -157,7 +157,7 @@ export const SETUP_GUIDES: Partial<Record<Platform, SetupGuide>> = {
       "Provide a demo showing OAuth consent, board selection, image Pin creation and the published Pin.",
     ],
     tips: [
-      "Growth Hub lists each board as a separate channel, so you can schedule different content to different boards.",
+      "Connect your Pinterest account once, then choose the destination board separately for each post.",
       "Pinterest Image Pins currently support one public HTTPS JPEG or PNG image; video Pins are not included in this integration.",
       "Pinterest refresh tokens rotate and expire; reconnect when the refresh token expires or is revoked.",
     ],
