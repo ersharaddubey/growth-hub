@@ -1,4 +1,4 @@
-# Queuezen
+# growth-hub
 
 Social media scheduler SaaS (Buffer / Hootsuite / Publer style), built with **Next.js 16**,
 **React 19** and **Tailwind CSS 4**. Customers create workspaces (one per brand or client),
