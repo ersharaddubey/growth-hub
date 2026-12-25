@@ -3,7 +3,7 @@ import crypto from "node:crypto";
 import { hashPassword, verifyPassword } from "./auth/password";
 import { sign, verifySignature } from "./crypto";
 import { getDb, nextId, now } from "./db";
-import type { ApprovalLinkRow } from "./db/schema";
+import type { ApprovalLinkRow } from "./db/types";
 import { mailConfigured, sendMail } from "./mail";
 import { buildNotifyPayload, notifyWorkspace, workspaceDashboardPath } from "./notify";
 import { describeNotification, notificationPlainText } from "./notify/format";
