@@ -1,59 +1,51 @@
 # Growth Hub — Central Control
 
 Ye file **Growth Hub** ka central control point hai.  
-Isme 4 open-source social media tools ek saath manage hote hain.
+Isme multiple open-source social media tools ek saath manage ho sakte hain.
 
-| Folder | Source Repo | Stack | License |
-|--------|-------------|-------|---------|
-| `packages/brightbean-studio` | [brightbeanxyz/brightbean-studio](https://github.com/brightbeanxyz/brightbean-studio) | Python / Django | AGPL-3.0 |
-| `packages/mixpost` | [inovector/mixpost](https://github.com/inovector/mixpost) | PHP / Laravel + Vue | AGPL-3.0 |
-| `packages/postiz-app` | [gitroomhq/postiz-app](https://github.com/gitroomhq/postiz-app) | Next.js + NestJS (monorepo) | AGPL-3.0 |
-| `app/` (main) | Growth Hub (formerly Queuezen) | Next.js 16 | MIT |
+| Folder | Source / Role | Stack | License |
+|--------|---------------|-------|---------|
+| `app/` | **Main Growth Hub** (formerly Queuezen) | Next.js 16 | MIT |
+| `packages/brightbean-studio` | Optional extra tool | Python / Django | AGPL-3.0 |
+| `packages/mixpost` | Optional extra tool | PHP / Laravel + Vue | AGPL-3.0 |
+| `packages/postiz-app` | Optional extra tool | Next.js + NestJS | AGPL-3.0 |
 
-> **Note:** Main application ab **Growth Hub** hai (`app/` folder).  
-> Queuezen branding hata di gayi hai. Multi Facebook Pages + Instagram + Threads + cross-platform posting focus hai.
+> Main application ab **Growth Hub** hai. Queuezen branding hata di gayi hai.  
+> Focus: Multiple Facebook Pages + Instagram + Threads + cross-platform posting + maximum reach.
 
-## Quick start (central)
+## Quick start
 
 ```bash
-# 1. Submodules / packages pull karo
-./manage.sh init
-
-# 2. Status dekho
-./manage.sh status
-
-# 3. Main Growth Hub start karo
-cd app && npm install && npm run dev
+cd app
+npm install
+npm run dev
 ```
 
-## Structure
+Open http://localhost:3000 → installer.
 
-```
-growth-hub/
-├── HUB.md                 ← ye file (central docs)
-├── manage.sh              ← central CLI
-├── FEATURES.md            ← multi-account & reach plan
-├── packages/
-│   ├── brightbean-studio/
-│   ├── mixpost/
-│   ├── postiz-app/
-│   └── queuezen/          (legacy)
-├── app/                   ← **Main Growth Hub application**
-├── documentation/
-└── marketing/
+Production worker:
+```bash
+CRON_SECRET=your-secret npm run worker
+# or PM2:
+pm2 start ecosystem.config.cjs
 ```
 
-## Focus Features (Growth Hub)
+## Focus Features
 
 - Multiple **Facebook Pages** connect
 - Instagram + Threads + LinkedIn + X + YouTube + Telegram + Discord
 - Ek post → multiple channels ek saath
-- Bulk CSV import
-- Evergreen recycling + RSS auto-post
+- **Channel Groups** (planned) — e.g. "All FB Pages"
+- Bulk CSV import + Evergreen recycling + RSS
 - Queue slots + calendar + analytics heatmap
 - Teams + approvals + AI assistant
 
-## License notice
+## Related docs
 
-- **Growth Hub (app/)** → MIT  
-- **brightbean-studio, mixpost, postiz-app** → AGPL-3.0  
+- `FEATURES.md` — full roadmap (branding, multi-channel, reach strategy)
+- `app/README.md` — detailed technical guide
+
+## License
+
+- **Growth Hub (`app/`)** → MIT  
+- Other packages in `packages/` → mostly AGPL-3.0

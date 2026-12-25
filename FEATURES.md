@@ -10,50 +10,113 @@
 | X (Twitter)           | Full             | |
 | LinkedIn Profiles     | Full             | |
 | YouTube / Shorts      | Full             | |
-| Telegram              | Channels/Groups  | Good for reach |
+| Telegram              | Channels/Groups  | High reach in India |
 | Discord               | Webhooks         | |
 | Bluesky / Mastodon    | Full             | |
 | Facebook **Groups**   | ❌ Not possible  | Meta removed Groups API in 2024 |
 | Personal FB Profiles  | ❌ Not possible  | API restriction |
 
-## What we are focusing on (Maximum Reach)
+---
 
-### 1. Strong Multi-Page + Cross-Platform Posting
-- Connect multiple Facebook Pages in one workspace
-- One post → select many Pages + Instagram + Threads + Telegram simultaneously
-- Per-channel overrides (different text/media per network)
-- Bulk select in composer
+## A. Branding Cleanup (Queuezen → Growth Hub)
 
-### 2. Bulk & Automation
-- CSV bulk import for many posts
-- Evergreen content recycling
-- RSS / Atom auto-posting
-- Queue time slots + best-time heatmap
+**Status:** In progress
 
-### 3. Reach Maximizers
-- Reels / Stories / Shorts support
-- First comments (hashtags, links)
-- Tracked short links + UTM
-- Telegram channels (high engagement in India)
+- [x] `app/package.json` name → `growth-hub`
+- [x] Main README + HUB.md updated
+- [x] `app/ecosystem.config.cjs` → growth-hub / growth-hub-worker
+- [ ] Remaining references in:
+  - `app/scripts/worker.mjs`
+  - `app/scripts/diagnose-network.mjs`
+  - Log prefixes `[queuezen]`
+  - Setup guides, error messages, language files
+  - Environment variable names (`QUEUEZEN_*` → keep for compatibility or migrate)
 
-## Recommended Setup for Maximum People
-
-1. Create 3–5 Facebook Pages (niche variations)
-2. Link each with Instagram
-3. Add Telegram channel
-4. Use Growth Hub to post same content across all in one click
-5. Heavy on Reels + value carousels
-6. Recycle top performing posts weekly
-
-## What will NOT be added
-
-- Facebook Groups bulk posting (API dead + high ban risk)
-- Browser automation / scraping solutions
+**Goal:** Zero visible "Queuezen" in UI, docs, logs and process names.
 
 ---
 
-**Next development priorities** (if continuing):
-- Better multi-channel selector UI
-- Page groups / lists for faster bulk posting
-- Improved bulk CSV + templates
-- Telegram-first workflow improvements
+## B. Multi-Channel + Page Groups Feature
+
+### Goal
+Ek click me multiple Facebook Pages + Instagram + Threads + Telegram pe post karna easy banana.
+
+### Design
+
+#### 1. Channel Groups (recommended)
+- User can create named groups, e.g.:
+  - `All FB Pages`
+  - `Main Brand` (Page + IG + Threads)
+  - `Telegram Only`
+- In Composer: select a Group → all channels inside get selected
+- Groups are per-workspace
+
+#### 2. Quick Select buttons in Composer
+- `Select all Facebook Pages`
+- `Select all Instagram`
+- `Select all connected`
+- `Clear selection`
+
+#### 3. Per-channel overrides (already exists, improve UI)
+- Same post, different caption / first comment per channel
+- Show only selected channels in the override panel
+
+#### 4. Bulk Post flow
+1. Write once
+2. Choose Group or multi-select
+3. Optional: set different first comments
+4. Schedule or Post Now
+
+### Data model sketch
+```ts
+// channel_groups collection
+{
+  workspaceId: ObjectId,
+  name: string,          // "All FB Pages"
+  channelIds: ObjectId[],
+  createdAt, updatedAt
+}
+```
+
+### UI locations
+- Channels page → "Create Group" button
+- Composer → Group dropdown + quick select chips
+- Calendar / Queue → filter by Group
+
+---
+
+## C. Maximum Reach Strategy
+
+### Recommended Setup
+1. 3–5 Facebook Pages (niche variations)
+2. Each Page linked with Instagram
+3. 1–2 Telegram channels
+4. Threads + optionally LinkedIn / YouTube Shorts
+5. Heavy on **Reels + carousels + value posts**
+6. Evergreen recycling of top posts
+7. Best-time heatmap for scheduling
+
+### Priority Development Order
+1. Branding cleanup (A)
+2. Channel Groups + Composer multi-select (B)
+3. Better Bulk CSV + templates
+4. First-comment automation (hashtags/links)
+5. Telegram-first improvements
+6. Analytics: top Pages / best performing content
+
+---
+
+## What will NOT be added
+
+- Facebook Groups bulk posting (API removed by Meta)
+- Browser automation / scraping (ToS risk + ban risk)
+- Personal profile posting
+
+---
+
+## Next concrete tasks
+
+- [ ] Finish remaining Queuezen → Growth Hub string replacements
+- [ ] Add `channel_groups` model + CRUD
+- [ ] Composer: Group selector + "Select all Pages" buttons
+- [ ] Update this file as items complete
