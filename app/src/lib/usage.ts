@@ -1,5 +1,4 @@
 import "server-only";
-import { sql } from "kysely";
 import { getDb } from "./db";
 import { xLimit, type Entitlements } from "./plans";
 
@@ -12,6 +11,8 @@ import { xLimit, type Entitlements } from "./plans";
  * - ai_requests: AI assistant calls (the plan's max_ai_monthly).
  * Channels and members are limits on what exists, not on usage: see src/lib/channels.ts and
  * src/lib/workspaces.ts.
+ *
+ * Fully migrated to MongoDB native driver.
  */
 
 export interface MonthlyUsage {
@@ -35,21 +36,26 @@ export function usageMonth(at: Date | number = Date.now()): string {
 
 export async function getUsage(userId: number, month = usageMonth()): Promise<MonthlyUsage> {
   const db = await getDb();
-  const row = await db
-    .selectFrom("usage_monthly")
-    .select(["posts_scheduled", "x_posts", "ai_requests"])
-    .where("user_id", "=", userId)
-    .where("month", "=", month)
-    .executeTakeFirst();
-  return { postsScheduled: Number(row?.posts_scheduled ?? 0), xPosts: Number(row?.x_posts ?? 0), aiRequests: Number(row?.ai_requests ?? 0) };
+  const row = await db.usage_monthly.findOne({ user_id: userId, month });
+  return {
+    postsScheduled: Number(row?.posts_scheduled ?? 0),
+    xPosts: Number(row?.x_posts ?? 0),
+    aiRequests: Number(row?.ai_requests ?? 0),
+  };
 }
 
 async function ensureRow(userId: number, month: string): Promise<void> {
   const db = await getDb();
-  const exists = await db.selectFrom("usage_monthly").select("user_id").where("user_id", "=", userId).where("month", "=", month).executeTakeFirst();
+  const exists = await db.usage_monthly.findOne({ user_id: userId, month }, { projection: { user_id: 1 } });
   if (exists) return;
   try {
-    await db.insertInto("usage_monthly").values({ user_id: userId, month, posts_scheduled: 0, x_posts: 0, ai_requests: 0, quota_alerts: null }).execute();
+    await db.usage_monthly.insertOne({
+      user_id: userId,
+      month,
+      posts_scheduled: 0,
+      x_posts: 0,
+      ai_requests: 0,
+    } as any);
   } catch {
     // Created by a concurrent request in the meantime.
   }
@@ -57,12 +63,31 @@ async function ensureRow(userId: number, month: string): Promise<void> {
 
 /** Add to this month's counters (creates the row on first use). Negative deltas are allowed (corrections, refunds); counters never go below 0. */
 export async function incrementUsage(userId: number, delta: Partial<MonthlyUsage>, month = usageMonth()): Promise<void> {
-  const entries = (Object.keys(COLUMN) as UsageCounter[]).map((k) => [COLUMN[k], Math.trunc(delta[k] ?? 0)] as const).filter(([, n]) => n !== 0);
+  const entries = (Object.keys(COLUMN) as UsageCounter[])
+    .map((k) => [COLUMN[k], Math.trunc(delta[k] ?? 0)] as const)
+    .filter(([, n]) => n !== 0);
   if (!entries.length) return;
   await ensureRow(userId, month);
   const db = await getDb();
-  const set = Object.fromEntries(entries.map(([col, n]) => [col, n >= 0 ? sql`${sql.ref(col)} + ${n}` : sql`CASE WHEN ${sql.ref(col)} + ${n} < 0 THEN 0 ELSE ${sql.ref(col)} + ${n} END`]));
-  await db.updateTable("usage_monthly").set(set).where("user_id", "=", userId).where("month", "=", month).execute();
+
+  const $inc: Record<string, number> = {};
+  for (const [col, n] of entries) {
+    $inc[col] = n;
+  }
+
+  // Use $inc, then clamp negatives to 0 with a second update if needed
+  await db.usage_monthly.updateOne({ user_id: userId, month }, { $inc });
+
+  // Clamp any negative counters to 0
+  const after = await db.usage_monthly.findOne({ user_id: userId, month });
+  if (!after) return;
+  const $set: Record<string, number> = {};
+  if ((after.posts_scheduled ?? 0) < 0) $set.posts_scheduled = 0;
+  if ((after.x_posts ?? 0) < 0) $set.x_posts = 0;
+  if ((after.ai_requests ?? 0) < 0) $set.ai_requests = 0;
+  if (Object.keys($set).length) {
+    await db.usage_monthly.updateOne({ user_id: userId, month }, { $set });
+  }
 }
 
 export type ReserveResult = { ok: true } | { ok: false; reason: "posts" | "x"; used: number; limit: number };
@@ -85,15 +110,21 @@ export async function reservePosts(
   if (xPosts && !x.allowed) return { ok: false, reason: "x", used: 0, limit: 0 };
   await ensureRow(ownerId, month);
   const db = await getDb();
-  let q = db
-    .updateTable("usage_monthly")
-    .set({ posts_scheduled: sql`posts_scheduled + ${posts}`, x_posts: sql`x_posts + ${xPosts}` })
-    .where("user_id", "=", ownerId)
-    .where("month", "=", month);
-  if (entitlements.maxScheduledMonthly > 0) q = q.where(sql<boolean>`posts_scheduled + ${posts} <= ${entitlements.maxScheduledMonthly}`);
-  if (x.limit > 0) q = q.where(sql<boolean>`x_posts + ${xPosts} <= ${x.limit}`);
-  const res = await q.executeTakeFirst();
-  if (Number(res.numUpdatedRows) === 1) return { ok: true };
+
+  const filter: Record<string, unknown> = { user_id: ownerId, month };
+  if (entitlements.maxScheduledMonthly > 0) {
+    filter.posts_scheduled = { $lte: entitlements.maxScheduledMonthly - posts };
+  }
+  if (x.limit > 0) {
+    filter.x_posts = { $lte: x.limit - xPosts };
+  }
+
+  const result = await db.usage_monthly.updateOne(filter, {
+    $inc: { posts_scheduled: posts, x_posts: xPosts },
+  });
+
+  if (result.modifiedCount === 1) return { ok: true };
+
   const usage = await getUsage(ownerId, month);
   if (entitlements.maxScheduledMonthly > 0 && usage.postsScheduled + posts > entitlements.maxScheduledMonthly) {
     return { ok: false, reason: "posts", used: usage.postsScheduled, limit: entitlements.maxScheduledMonthly };
