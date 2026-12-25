@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { DEMO_MESSAGE } from "./admin";
 import { getCurrentUser, requireUser, type SessionUser } from "./auth/session";
 import { isDemoMode } from "./config";
-import { getEntitlements, type Entitlements } from "./plans";
+import { getEntitlements, type Entitlements } from "./entitlements";
 import { getMembership, getWorkspaceEntitlements, type WorkspaceRecord } from "./workspaces";
 import { roleAtLeast, roleCan } from "@/social/normalize";
 import type { WorkspaceCapability, WorkspaceRole } from "@/social/types";
