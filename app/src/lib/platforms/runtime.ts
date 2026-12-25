@@ -74,6 +74,8 @@ export function appConfigFor(platform: Platform, s: Settings): PlatformAppConfig
       return cfg(s.linkedin_client_id, s.linkedin_client_secret, s.linkedin_api_version.trim() ? { apiVersion: s.linkedin_api_version.trim() } : {});
     case "youtube":
       return cfg(s.google_client_id, s.google_client_secret);
+    case "pinterest":
+      return cfg(s.pinterest_app_id, s.pinterest_app_secret);
     default:
       // No operator app (Mastodon registers itself per instance; form-based platforms need none).
       return { clientId: "", clientSecret: "", extra: site };
