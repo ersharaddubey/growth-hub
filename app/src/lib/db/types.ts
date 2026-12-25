@@ -115,7 +115,6 @@ export interface ApiKeyDoc {
 }
 export interface UsageMonthlyDoc {
   user_id: number; month: string; posts_scheduled: number; x_posts: number;
-  quota_alerts?: string | null;
 }
 export interface NotifyChannelDoc {
   id: number; workspace_id: number; created_by: number | null; type: string; name: string; config: string;
