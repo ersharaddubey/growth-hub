@@ -5,11 +5,11 @@ import { Hero } from "@/components/site/landing/hero";
 import { HowItWorks } from "@/components/site/landing/how-it-works";
 import { LandingStyles } from "@/components/site/landing/mock-kit";
 import { Networks } from "@/components/site/landing/networks";
-import { getT, localSetting } from "@/lib/i18n/server";
+import { getLocale, getT, localSetting } from "@/lib/i18n/server";
 import { getSiteContext } from "@/lib/site";
 
 export default async function HomePage() {
-  const { settings, user, locale } = await getSiteContext();
+  const [{ settings, user }, locale] = await Promise.all([getSiteContext(), getLocale()]);
   const t = await getT();
   const [heroTitle, heroSubtitle] = await Promise.all([
     localSetting(settings, "home_hero_title"),
