@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import Link from "next/link";
-import { login, register, requestPasswordReset, resetPassword } from "@/app/actions/auth";
+import { login, requestPasswordReset, resetPassword } from "@/app/actions/auth";
 import { initialFormState } from "@/app/actions/types";
 import { Alert } from "@/components/ui/alert";
 import { Field, Input } from "@/components/ui/field";
@@ -43,49 +43,7 @@ export function LoginForm({ next, demo }: { next?: string; demo?: { email: strin
     </form>
   );
 }
-
-export function RegisterForm({ next, termsHref }: { next?: string; termsHref: string }) {
-  const t = useT();
-  const [state, action] = useActionState(register, initialFormState);
-  return (
-    <form action={action} className="space-y-4">
-      <FormMessage state={state} />
-      <input type="hidden" name="next" value={next ?? ""} />
-      {/* The browser's time zone becomes the personal workspace's time zone (set after hydration). */}
-      <input
-        type="hidden"
-        name="timezone"
-        ref={(el) => {
-          if (el && !el.value) el.value = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
-        }}
-      />
-      <Field label={t("auth.name")} htmlFor="name">
-        <Input id="name" name="name" autoComplete="name" required maxLength={120} />
-      </Field>
-      <Field label={t("auth.email")} htmlFor="email">
-        <Input id="email" name="email" type="email" autoComplete="email" required />
-      </Field>
-      <Field label={t("auth.password")} htmlFor="password" hint={t("auth.passwordHint")}>
-        <Input id="password" name="password" type="password" autoComplete="new-password" required minLength={8} />
-      </Field>
-      <label className="flex items-start gap-2 text-sm text-muted">
-        <input type="checkbox" name="terms" required className="mt-0.5 size-4 accent-[var(--primary)]" />
-        <span>
-          {t("auth.agree")}{" "}
-          <Link href={termsHref} className="text-primary underline underline-offset-2" target="_blank">
-            {t("auth.terms")}
-          </Link>
-          .
-        </span>
-      </label>
-      <SubmitButton className="w-full" pendingText={t("auth.creating")}>
-        {t("auth.createAccount")}
-      </SubmitButton>
-    </form>
-  );
-}
-
-export function ForgotPasswordForm() {
+\nexport function ForgotPasswordForm() {
   const t = useT();
   const [state, action] = useActionState(requestPasswordReset, initialFormState);
   return (
