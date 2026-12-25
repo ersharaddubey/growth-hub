@@ -7,14 +7,9 @@ import { nextId, now } from "./index";
 /**
  * Headless setup for platforms where the web installer can't run.
  * ADMIN_EMAIL / ADMIN_PASSWORD / ADMIN_NAME  create (or promote) an administrator
- * DEMO_SEED=true                             sample data (hook left for later)
  */
 export async function bootstrapFromEnv(collections: Collections): Promise<void> {
   await ensureAdminFromEnv(collections);
-  if (process.env.DEMO_SEED === "true") {
-    // Demo seed modules still expect the old Kysely API — skip until ported.
-    console.warn("[bootstrap] DEMO_SEED requested but demo seed is not yet ported to MongoDB.");
-  }
 }
 
 async function ensureAdminFromEnv(c: Collections): Promise<void> {
