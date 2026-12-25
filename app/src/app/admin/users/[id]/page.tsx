@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getDb } from "@/lib/db";
 import { countOwnerChannels } from "@/lib/channels";
-import { getEntitlements, xLimit } from "@/lib/plans";
+import { getEntitlements, xLimit } from "@/lib/entitlements";
 import { getUsage } from "@/lib/usage";
 import { countSeats } from "@/lib/workspaces";
 import { formatDate } from "@/lib/utils";
