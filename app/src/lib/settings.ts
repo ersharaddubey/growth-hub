@@ -19,7 +19,6 @@ export const SETTING_DEFAULTS = {
   home_hero_title: "Plan once. Publish everywhere. On time.",
   home_hero_subtitle:
     "Write a post once, adapt it for every network, get it approved and let the queue publish it at the right time, with first comments, threads and analytics built in.",
-  show_stats_on_home: true,
 
   // SEO
   meta_title: "Growth Hub — Social Media Scheduler for Teams & Agencies",
@@ -102,13 +101,6 @@ export const SETTING_DEFAULTS = {
   custom_head_code: "",
   custom_body_code: "",
 
-  // Cookie consent
-  cookie_consent_enabled: true,
-  cookie_consent_text:
-    "We use cookies to keep you signed in and to understand how the site is used. By continuing you agree to our use of cookies.",
-
-  // Users
-  registration_enabled: true,
 
   // Email
   mail_enabled: false,
