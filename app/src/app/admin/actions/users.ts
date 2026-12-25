@@ -82,8 +82,6 @@ export async function saveUser(_prev: FormState, formData: FormData): Promise<Fo
     ...values,
     id: newId,
     password_hash: await hashPassword(data.password),
-    stripe_customer_id: null,
-    stripe_subscription_id: null,
     created_at: ts,
   });
   await ensurePersonalWorkspace({ id: newId, name: values.name });
@@ -97,7 +95,6 @@ export async function deleteUser(userId: number): Promise<FormState> {
   const db = await getDb();
   // Everything the account owns: its workspaces with their channels, posts, media records, team,
   // notification channels and API keys; memberships in other people's workspaces; usage counters.
-  // Payments are kept (accounting); they show "Deleted user" in Admin → Payments.
   // Media files are deleted from the storage (local disk, S3 or Blob) before the rows.
   const owned = await db.workspaces.find({ owner_id: userId }, { projection: { _id: 0, id: 1 } }).toArray();
   for (const ws of owned) {
