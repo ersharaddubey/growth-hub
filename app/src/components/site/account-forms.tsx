@@ -2,7 +2,6 @@
 
 import { useActionState } from "react";
 import { changePassword, updateProfile } from "@/app/actions/auth";
-import { cancelSubscription } from "@/app/actions/billing";
 import { initialFormState } from "@/app/actions/types";
 import { Field, Input } from "@/components/ui/field";
 import { FormMessage, SubmitButton } from "@/components/ui/form";
@@ -42,27 +41,6 @@ export function PasswordForm() {
         </Field>
       </div>
       <SubmitButton>{t("account.changePassword")}</SubmitButton>
-    </form>
-  );
-}
-
-export function CancelRenewalForm() {
-  const t = useT();
-  const [state, action] = useActionState(async () => cancelSubscription(), initialFormState);
-  return (
-    <form
-      action={action}
-      onSubmit={(e) => {
-        if (!confirm(t("account.cancelConfirm"))) e.preventDefault();
-      }}
-      className="space-y-3"
-    >
-      <FormMessage state={state} />
-      {!state.success ? (
-        <SubmitButton variant="outline" size="sm" pendingText={t("account.cancelling")}>
-          {t("account.cancelRenewal")}
-        </SubmitButton>
-      ) : null}
     </form>
   );
 }
