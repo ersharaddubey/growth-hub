@@ -8,7 +8,6 @@ import { xLimit, type Entitlements } from "./plans";
  *   max_scheduled_monthly quota. Counted once per post target when it is first scheduled
  *   (post_targets.quota_month), given back if it is removed before publishing in the same month.
  * - x_posts: of which on X (max_x_posts_monthly).
- * - ai_requests: AI assistant calls (the plan's max_ai_monthly).
  * Channels and members are limits on what exists, not on usage: see src/lib/channels.ts and
  * src/lib/workspaces.ts.
  *
@@ -18,15 +17,13 @@ import { xLimit, type Entitlements } from "./plans";
 export interface MonthlyUsage {
   postsScheduled: number;
   xPosts: number;
-  aiRequests: number;
 }
 
 export type UsageCounter = keyof MonthlyUsage;
 
-const COLUMN: Record<UsageCounter, "posts_scheduled" | "x_posts" | "ai_requests"> = {
+const COLUMN: Record<UsageCounter, "posts_scheduled" | "x_posts"> = {
   postsScheduled: "posts_scheduled",
   xPosts: "x_posts",
-  aiRequests: "ai_requests",
 };
 
 /** "YYYY-MM" of an instant (UTC). */
@@ -40,7 +37,6 @@ export async function getUsage(userId: number, month = usageMonth()): Promise<Mo
   return {
     postsScheduled: Number(row?.posts_scheduled ?? 0),
     xPosts: Number(row?.x_posts ?? 0),
-    aiRequests: Number(row?.ai_requests ?? 0),
   };
 }
 
@@ -54,7 +50,6 @@ async function ensureRow(userId: number, month: string): Promise<void> {
       month,
       posts_scheduled: 0,
       x_posts: 0,
-      ai_requests: 0,
     } as any);
   } catch {
     // Created by a concurrent request in the meantime.
@@ -84,7 +79,6 @@ export async function incrementUsage(userId: number, delta: Partial<MonthlyUsage
   const $set: Record<string, number> = {};
   if ((after.posts_scheduled ?? 0) < 0) $set.posts_scheduled = 0;
   if ((after.x_posts ?? 0) < 0) $set.x_posts = 0;
-  if ((after.ai_requests ?? 0) < 0) $set.ai_requests = 0;
   if (Object.keys($set).length) {
     await db.usage_monthly.updateOne({ user_id: userId, month }, { $set });
   }

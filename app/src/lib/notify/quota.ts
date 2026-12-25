@@ -39,7 +39,7 @@ async function claim(userId: number, tags: string[]): Promise<boolean> {
   const read = () => db.usage_monthly.findOne({ user_id: userId, month }, { projection: { _id: 0, quota_alerts: 1 } });
   let row = await read();
   if (!row) {
-    await db.usage_monthly.insertOne({ user_id: userId, month, posts_scheduled: 0, x_posts: 0, ai_requests: 0, quota_alerts: "" }).catch(() => undefined);
+    await db.usage_monthly.insertOne({ user_id: userId, month, posts_scheduled: 0, x_posts: 0, quota_alerts: "" }).catch(() => undefined);
     row = await read();
     if (!row) return false;
   }

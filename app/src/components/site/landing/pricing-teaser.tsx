@@ -22,7 +22,6 @@ export interface TeaserPlan {
   /** 0 = none, -1 = unlimited. */
   maxXPostsMonthly: number;
   allowWhiteLabel: boolean;
-  allowAi: boolean;
 }
 
 /** A compact overview of the active plans; the full comparison lives on /pricing. */
@@ -84,7 +83,6 @@ export function PricingTeaser({ t, plans, currency, locale }: { t: Translator; p
                       [
                         [x !== null, x !== null ? t("home.pricingX", { n: x }) : t("home.pricingNoX")],
                         [plan.allowWhiteLabel, t("home.pricingApprovals")],
-                        [plan.allowAi, t("home.pricingAi")],
                       ] as const
                     ).map(([on, label]) => (
                       <span key={label} className={cn("flex items-start gap-2", !on && "text-muted")}>

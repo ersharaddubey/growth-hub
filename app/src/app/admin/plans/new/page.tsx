@@ -30,8 +30,6 @@ export default async function NewPlanPage() {
           maxScheduledMonthly: 500,
           maxMembers: 3,
           maxXPostsMonthly: 100,
-          maxAiMonthly: 300,
-          allowAi: true,
           allowRss: true,
           allowApi: true,
           allowWhiteLabel: false,

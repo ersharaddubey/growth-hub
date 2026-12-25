@@ -37,18 +37,6 @@ export const SETTING_DEFAULTS = {
   /** Run background jobs (publishing, token refresh, RSS, analytics) on page views when no cron job ran for a minute. */
   lazy_scheduler: true,
 
-  // AI assistant (Admin → Settings → AI)
-  /** "none", "openai" (any OpenAI-compatible endpoint: OpenAI, Groq, OpenRouter, Ollama…) or "anthropic". */
-  ai_provider: "none",
-  ai_base_url: "https://api.openai.com/v1",
-  ai_api_key: "",
-  ai_model: "",
-  ai_anthropic_key: "",
-  ai_anthropic_model: "claude-opus-5-5",
-  ai_max_tokens: 1024,
-  /** Requests per member per minute (on top of the plan's monthly cap). */
-  ai_rate_per_minute: 10,
-
   // Automation (Admin → Settings → Automation)
   rss_min_interval_minutes: 15,
   rss_max_items_per_run: 10,
@@ -169,8 +157,6 @@ export const SECRET_SETTINGS: SettingKey[] = [
   "paypal_secret",
   "razorpay_key_secret",
   "smtp_pass",
-  "ai_api_key",
-  "ai_anthropic_key",
   "s3_secret_key",
   "blob_token",
   "meta_app_secret",

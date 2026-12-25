@@ -19,8 +19,6 @@ const planSchema = z.object({
   max_members: z.coerce.number().int().min(0, "Team members: 0 or more.").max(100_000),
   // 0 = no posting to X, -1 = unlimited.
   max_x_posts_monthly: z.coerce.number().int().min(-1, "Posts to X: -1 (unlimited), 0 (none) or more.").max(10_000_000),
-  max_ai_monthly: z.coerce.number().int().min(0, "AI requests per month: 0 (unlimited) or more.").max(10_000_000),
-  allow_ai: z.literal("on").optional().transform((v) => (v ? 1 : 0)),
   allow_rss: z.literal("on").optional().transform((v) => (v ? 1 : 0)),
   allow_api: z.literal("on").optional().transform((v) => (v ? 1 : 0)),
   allow_white_label: z.literal("on").optional().transform((v) => (v ? 1 : 0)),
@@ -42,8 +40,6 @@ export async function savePlan(_prev: FormState, formData: FormData): Promise<Fo
     max_scheduled_monthly: formData.get("max_scheduled_monthly"),
     max_members: formData.get("max_members"),
     max_x_posts_monthly: formData.get("max_x_posts_monthly"),
-    max_ai_monthly: formData.get("max_ai_monthly") || 0,
-    allow_ai: formData.get("allow_ai") ?? undefined,
     allow_rss: formData.get("allow_rss") ?? undefined,
     allow_api: formData.get("allow_api") ?? undefined,
     allow_white_label: formData.get("allow_white_label") ?? undefined,

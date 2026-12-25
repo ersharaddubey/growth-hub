@@ -10,7 +10,6 @@ const QUESTIONS = [
   ["home.faq3q", "home.faq3a"],
   ["home.faq4q", "home.faq4a"],
   ["home.faq5q", "home.faq5a"],
-  ["home.faq6q", "home.faq6a"],
   ["home.faq7q", "home.faq7a"],
 ] as const;
 

@@ -53,7 +53,6 @@ export default async function HomePage() {
     maxMembers: p.max_members,
     maxXPostsMonthly: p.max_x_posts_monthly,
     allowWhiteLabel: p.allow_white_label === 1,
-    allowAi: p.allow_ai === 1,
   }));
   const mb = (value: number, fallback: number) => (Math.max(1, Number(value) || fallback)).toLocaleString(lc);
 

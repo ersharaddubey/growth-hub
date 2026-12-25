@@ -125,7 +125,6 @@ We don't sell data and don't share it with advertisers. We share only what is ne
 - **Email delivery** for account emails and notifications.
 - **Payment** providers for paid plans.
 - **The social networks you connect**, which receive the posts you publish to them.
-- **An AI provider**, only when you use the AI assistant: the text and instructions you send it go to the provider chosen by the operator of this platform (for example OpenAI, Anthropic or another OpenAI-compatible service), which processes them to return a suggestion. Nothing is sent to an AI provider unless you use the assistant.
 - **Notification channels you configure** (such as Slack, Discord, Microsoft Teams, Telegram or your own webhook) receive the notifications you asked for.
 
 ## How long we keep data
@@ -180,7 +179,7 @@ We publish at the time you choose and retry when a network is temporarily unavai
 
 ## Plans, limits and payments
 
-Plan limits — connected channels, scheduled posts per month, team members, posts to X and features such as the AI assistant, RSS and the API — are shown on the pricing page. A post published to several channels counts once per channel. When an account reaches a limit, new posts can't be scheduled until you upgrade or the next month starts. Paid plans renew or expire according to the billing period you chose. You can change or cancel your plan at any time; already paid periods are not refunded unless the law requires it.
+Plan limits — connected channels, scheduled posts per month, team members, posts to X and features such as RSS and the API — are shown on the pricing page. A post published to several channels counts once per channel. When an account reaches a limit, new posts can't be scheduled until you upgrade or the next month starts. Paid plans renew or expire according to the billing period you chose. You can change or cancel your plan at any time; already paid periods are not refunded unless the law requires it.
 
 ## Your content
 

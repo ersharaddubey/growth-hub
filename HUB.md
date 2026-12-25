@@ -38,7 +38,7 @@ pm2 start ecosystem.config.cjs
 - **Channel Groups** (planned) — e.g. "All FB Pages"
 - Bulk CSV import + Evergreen recycling + RSS
 - Queue slots + calendar + analytics heatmap
-- Teams + approvals + AI assistant
+- Teams + approvals
 
 ## Related docs
 

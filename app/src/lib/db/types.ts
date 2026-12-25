@@ -18,8 +18,8 @@ export interface PlanDoc {
   id: number; name: string; description: string | null;
   price_monthly: number; price_yearly: number; features: string | null;
   max_channels: number; max_scheduled_monthly: number; max_members: number;
-  max_x_posts_monthly: number; allow_ai: number; allow_rss: number; allow_api: number;
-  allow_white_label: number; remove_branding: number; max_ai_monthly: number;
+  max_x_posts_monthly: number; allow_rss: number; allow_api: number;
+  allow_white_label: number; remove_branding: number;
   is_free: number; is_active: number; is_featured: number; sort_order: number; created_at: string;
 }
 export interface PaymentDoc {
@@ -145,7 +145,7 @@ export interface ApiKeyDoc {
   last_used_at: string | null; created_at: string;
 }
 export interface UsageMonthlyDoc {
-  user_id: number; month: string; posts_scheduled: number; x_posts: number; ai_requests: number;
+  user_id: number; month: string; posts_scheduled: number; x_posts: number;
   quota_alerts?: string | null;
 }
 export interface NotifyChannelDoc {

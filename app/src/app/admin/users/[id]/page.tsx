@@ -97,7 +97,7 @@ export default async function EditUserPage({ params, searchParams }: { params: P
               </Badge>
             ) : null}
             <dd className="text-xs text-muted">
-              {usage.xPosts.toLocaleString("en-US")} to X{x.allowed ? (x.limit ? ` of ${x.limit.toLocaleString("en-US")}` : "") : " (X not in plan)"} · {usage.aiRequests.toLocaleString("en-US")} AI requests
+              {usage.xPosts.toLocaleString("en-US")} to X{x.allowed ? (x.limit ? ` of ${x.limit.toLocaleString("en-US")}` : "") : " (X not in plan)"}
             </dd>
           </div>
           <div>
@@ -110,7 +110,7 @@ export default async function EditUserPage({ params, searchParams }: { params: P
             <dt className="text-muted">Plan</dt>
             <dd className="mt-1 text-lg font-semibold">{user.role === "admin" ? "Administrator" : (entitlements.plan?.name ?? "Free")}</dd>
             <dd className="text-xs text-muted">
-              AI: {entitlements.allowAi ? "yes" : "no"} · RSS: {entitlements.allowRss ? "yes" : "no"} · API: {entitlements.allowApi ? "yes" : "no"} · White label: {entitlements.allowWhiteLabel ? "yes" : "no"}
+              RSS: {entitlements.allowRss ? "yes" : "no"} · API: {entitlements.allowApi ? "yes" : "no"} · White label: {entitlements.allowWhiteLabel ? "yes" : "no"}
             </dd>
           </div>
         </dl>

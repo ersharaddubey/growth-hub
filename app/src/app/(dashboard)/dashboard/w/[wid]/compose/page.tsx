@@ -4,7 +4,6 @@ import { Composer, type ComposerInitial } from "@/components/dashboard/composer-
 import { DashHeader } from "@/components/dashboard/ui";
 import { Alert } from "@/components/ui/alert";
 import { ButtonLink } from "@/components/ui/button";
-import { aiAvailable } from "@/lib/ai";
 import { getChannelGroups } from "@/lib/channel-groups";
 import { getWorkspaceChannels } from "@/lib/channels";
 import { isDemoMode } from "@/lib/config";
@@ -15,7 +14,6 @@ import { getLocale, getT } from "@/lib/i18n/server";
 import { getMediaItems } from "@/lib/media/service";
 import { getPost } from "@/lib/posts";
 import { shortLinkUrl } from "@/lib/shortlinks";
-import { getWorkspaceEntitlements } from "@/lib/workspaces";
 import { canPublishDirectly, EMPTY_CONTENT, idList, isEditable, localDay, localTime, parseJsonList } from "@/social/normalize";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -34,14 +32,12 @@ async function knownLabels(workspaceId: number): Promise<string[]> {
 export default async function ComposePage({ params, searchParams }: { params: Promise<{ wid: string }>; searchParams: Promise<{ post?: string; date?: string; channel?: string; media?: string }> }) {
   const { workspace, role } = await requireWorkspace((await params).wid, "editor");
   const query = await searchParams;
-  const [t, locale, channels, entitlements, labels, paused, ai] = await Promise.all([
+  const [t, locale, channels, labels, paused] = await Promise.all([
     getT(),
     getLocale(),
     getWorkspaceChannels(workspace.id),
-    getWorkspaceEntitlements(workspace),
     knownLabels(workspace.id),
     pausedChannels(workspace.id),
-    aiAvailable(),
   ]);
   const groups = await getChannelGroups(workspace.id);
   const base = `/dashboard/w/${workspace.id}`;
@@ -134,7 +130,6 @@ export default async function ComposePage({ params, searchParams }: { params: Pr
         initial={initial}
         initialMedia={media}
         canPublish={canPublish}
-        aiEnabled={entitlements.allowAi && ai}
         canUpload={!isDemoMode()}
         knownLabels={labels}
         utm={{ source: utm.source, medium: utm.medium, campaign: utm.campaign }}

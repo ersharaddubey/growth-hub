@@ -22,7 +22,6 @@ export interface Entitlements {
   maxMembers: number;
   /** Posts to X per calendar month: 0 = X not allowed, -1 = unlimited. */
   maxXPostsMonthly: number;
-  allowAi: boolean;
   allowRss: boolean;
   /** REST API access (/api/v1). */
   allowApi: boolean;
@@ -30,8 +29,6 @@ export interface Entitlements {
   allowWhiteLabel: boolean;
   /** Hide the "Powered by" line on approval links and emails. */
   removeBranding: boolean;
-  /** AI assistant requests per calendar month; 0 = unlimited (when allowAi). */
-  maxAiMonthly: number;
   expiresAt: string | null;
 }
 
@@ -43,12 +40,10 @@ const FALLBACK_FREE: Limits = {
   maxScheduledMonthly: 30,
   maxMembers: 1,
   maxXPostsMonthly: 0,
-  allowAi: false,
   allowRss: false,
   allowApi: false,
   allowWhiteLabel: false,
   removeBranding: false,
-  maxAiMonthly: 0,
 };
 
 /** Administrators run the platform, so their own workspaces are never limited. */
@@ -57,7 +52,6 @@ const ADMIN_LIMITS: Limits = {
   maxScheduledMonthly: 0,
   maxMembers: 0,
   maxXPostsMonthly: -1,
-  allowAi: true,
   allowRss: true,
   allowApi: true,
   allowWhiteLabel: true,
@@ -98,12 +92,10 @@ export function limitsFromPlan(
     | "max_scheduled_monthly"
     | "max_members"
     | "max_x_posts_monthly"
-    | "allow_ai"
     | "allow_rss"
     | "allow_api"
     | "allow_white_label"
     | "remove_branding"
-    | "max_ai_monthly"
   >,
 ): Limits {
   return {
@@ -111,12 +103,10 @@ export function limitsFromPlan(
     maxScheduledMonthly: plan.max_scheduled_monthly,
     maxMembers: plan.max_members,
     maxXPostsMonthly: plan.max_x_posts_monthly,
-    allowAi: plan.allow_ai === 1,
     allowRss: plan.allow_rss === 1,
     allowApi: plan.allow_api === 1,
     allowWhiteLabel: plan.allow_white_label === 1,
     removeBranding: plan.remove_branding === 1,
-    maxAiMonthly: Math.max(0, Number(plan.max_ai_monthly) || 0),
   };
 }
 

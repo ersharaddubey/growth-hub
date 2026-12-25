@@ -14,7 +14,6 @@ import { platformShortName } from "@/social/format";
 import { getCapabilities } from "@/social/platforms";
 import { extractHashtags, linkRewriteIssue, localTime, mergeContent, validatePostForChannel, zonedParts, type LinkRewrite } from "@/social/normalize";
 import type { ContentOverride, MediaInfo, Platform, PlatformOptions, PostContent, PostStatus, UtmSettings, ValidationIssue, ValidationResult } from "@/social/types";
-import { ComposerAiSlot } from "./composer-ai-slot";
 import { EmojiButton, HashtagButton } from "./composer-emoji";
 import { Counter, FieldShell, LabelsInput, LinkBuilder, MediaStrip, OptionsPanel, TextArea, ThreadBuilder } from "./composer-fields";
 import { IssueList } from "./composer-issues";
@@ -77,7 +76,6 @@ export function Composer({
   initial,
   initialMedia,
   canPublish,
-  aiEnabled,
   canUpload,
   knownLabels,
   utm,
@@ -92,7 +90,6 @@ export function Composer({
   initial: ComposerInitial;
   initialMedia: MediaEntry[];
   canPublish: boolean;
-  aiEnabled: boolean;
   canUpload: boolean;
   knownLabels: string[];
   utm: { source: string; medium: string; campaign: string };
@@ -187,16 +184,6 @@ export function Composer({
       el.setSelectionRange(pos, pos);
     });
   };
-  // AI first comment ideas: fill the active tab's first comment field and bring it into view.
-  const applyFirstComment = (value: string) => {
-    setField("firstComment", value);
-    requestAnimationFrame(() => {
-      const el = document.getElementById("qz-first");
-      el?.scrollIntoView({ block: "center", behavior: "smooth" });
-      el?.focus({ preventScroll: true });
-    });
-  };
-
   const toggleChannel = (c: ComposerChannel) => {
     touch();
     setSelected((s) => {
@@ -349,7 +336,6 @@ export function Composer({
   const previewContent = previewChannel ? mergeContent(content, overrides[previewChannel.id]) : content;
   const previewMedia = previewContent.mediaIds.map((id) => media.get(id)).filter((m): m is MediaEntry => Boolean(m));
 
-  const firstCommentPlatforms = (activeChannel ? [activeChannel.platform] : platforms).filter((p) => getCapabilities(p).firstComment !== "none");
   const threadPlatforms = (activeChannel ? [activeChannel.platform] : platforms).filter((p) => getCapabilities(p).threads.supported);
   const hashtagGroups = selectedChannels.filter((c) => c.hashtags).map((c) => ({ label: c.name, tags: c.hashtags }));
   const igLimit = platforms.some((p) => p === "instagram" || p === "instagram_login") ? 30 : null;
@@ -471,7 +457,6 @@ export function Composer({
                 <span className="flex items-center gap-0.5">
                   <EmojiButton onPick={insertText} />
                   <HashtagButton groups={hashtagGroups} used={extractHashtags(effective.text)} onInsert={insertText} limit={igLimit} />
-                  <ComposerAiSlot workspaceId={workspaceId} enabled={aiEnabled} text={effective.text} platform={activeChannel?.platform ?? null} platforms={platforms} onApply={(v) => setField("text", v)} onInsert={insertText} onFirstComment={firstCommentPlatforms.length ? applyFirstComment : undefined} locale={locale} />
                 </span>
               }
             >
