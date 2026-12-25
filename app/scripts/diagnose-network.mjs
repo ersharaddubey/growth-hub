@@ -31,9 +31,9 @@ function tlsProbe(host, address) {
   });
 }
 
-line("Queuezen network diagnosis");
+line("Growth Hub network diagnosis");
 line(`Node ${process.version} on ${process.platform}/${process.arch}`);
-for (const k of ["HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy", "NO_PROXY", "NODE_EXTRA_CA_CERTS", "NODE_OPTIONS", "QUEUEZEN_IP_FAMILY"]) {
+for (const k of ["HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy", "NO_PROXY", "NODE_EXTRA_CA_CERTS", "NODE_OPTIONS", "QUEUEZEN_IP_FAMILY", "GROWTHHUB_IP_FAMILY"]) {
   if (process.env[k]) line(`  ${k}=${k.toLowerCase().includes("proxy") ? process.env[k].replace(/\/\/[^@/]*@/, "//***@") : process.env[k]}`);
 }
 line(`DNS servers: ${dns.getServers().join(", ") || "(none)"}`);
@@ -85,7 +85,7 @@ line();
 line("== Result");
 if (!problems.size) line("  Everything reachable. If connecting still fails, the cause is in the Meta app or the account (permissions, Page access), not the network.");
 if (problems.has("dns")) line("  - DNS: the server cannot resolve Meta hostnames. Fix the resolver (container /etc/resolv.conf or the host's DNS settings).");
-if (problems.has("ipv6") && !problems.has("ipv4")) line("  - IPv6 is broken but IPv4 works: set QUEUEZEN_IP_FAMILY=4 in the environment and restart Queuezen (web and worker).");
+if (problems.has("ipv6") && !problems.has("ipv4")) line("  - IPv6 is broken but IPv4 works: set GROWTHHUB_IP_FAMILY=4 (or QUEUEZEN_IP_FAMILY=4) in the environment and restart Growth Hub (web and worker).");
 if (problems.has("ipv4")) line("  - Outbound HTTPS (TCP 443) is blocked or timing out: ask the host to allow outbound connections to graph.facebook.com and the other Meta hosts above.");
 if (problems.has("tls")) line("  - HTTPS is intercepted (untrusted certificate): add the proxy's CA with NODE_EXTRA_CA_CERTS=/path/ca.pem, or exclude Meta hosts from the interception.");
 if (problems.has("fetch") && !problems.has("ipv4") && !problems.has("dns")) line("  - Raw connections work but Node's fetch fails: check proxy settings and Node version (20.9+).");

@@ -24,9 +24,9 @@ MySQL, MariaDB and SQLite support have been **removed**. The app uses the offici
 ## Env
 
 ```bash
-MONGODB_URI=mongodb://127.0.0.1:27017/queuezen
+MONGODB_URI=mongodb://127.0.0.1:27017/growth-hub
 # or
-MONGODB_URI=mongodb+srv://user:pass@cluster.mongodb.net/queuezen
+MONGODB_URI=mongodb+srv://user:pass@cluster.mongodb.net/growth-hub
 ```
 
 Optional: `DB_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `APP_INSTALLED=true`.

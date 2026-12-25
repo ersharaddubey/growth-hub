@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Queuezen background worker — runs a scheduler tick every 15 seconds (publishing scheduled
+ * Growth Hub background worker — runs a scheduler tick every 15 seconds (publishing scheduled
  * posts, token refresh, RSS feeds, analytics, housekeeping).
  *
  *   CRON_SECRET=your-secret npm run worker
@@ -16,7 +16,7 @@
  *   WORKER_INTERVAL_SEC  seconds between ticks (default 15)
  *
  * Variables are also read from .env / .env.local in the current folder.
- * PM2: `pm2 start ecosystem.config.cjs` starts it as "queuezen-worker".
+ * PM2: `pm2 start ecosystem.config.cjs` starts it as "growth-hub-worker".
  */
 
 for (const file of [".env", ".env.local", ".env.production"]) {
@@ -54,7 +54,7 @@ while (!stopping) {
   try {
     const res = await fetch(url, {
       method: "POST",
-      headers: { Authorization: `Bearer ${secret}`, "X-Queuezen-Worker": "1" },
+      headers: { Authorization: `Bearer ${secret}`, "X-GrowthHub-Worker": "1" },
       signal: AbortSignal.timeout(75_000),
     });
     const body = await res.text();
