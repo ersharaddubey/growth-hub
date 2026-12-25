@@ -1,7 +1,7 @@
 /**
  * Compatibility re-exports.
  * Prefer importing from `./types` or `@/lib/db`.
- * Kysely table types removed — MongoDB collections only.
+ * MongoDB collection document types are defined in ./types.
  */
 
 export type {
