@@ -107,30 +107,8 @@ export const SETTING_DEFAULTS = {
   cookie_consent_text:
     "We use cookies to keep you signed in and to understand how the site is used. By continuing you agree to our use of cookies.",
 
-  // Language
-  default_language: "en",
-
-  // Blog
-  blog_enabled: true,
-
   // Users
   registration_enabled: true,
-
-  // Payments
-  currency: "USD",
-  stripe_enabled: false,
-  stripe_secret_key: "",
-  stripe_webhook_secret: "",
-  paypal_enabled: false,
-  paypal_mode: "sandbox",
-  paypal_client_id: "",
-  paypal_secret: "",
-  razorpay_enabled: false,
-  razorpay_key_id: "",
-  razorpay_key_secret: "",
-  offline_enabled: false,
-  offline_instructions:
-    "Transfer the amount to the bank account below and enter the transaction reference.\n\nBank: Example Bank\nAccount name: Your Company\nAccount number: 0000000000",
 
   // Email
   mail_enabled: false,
@@ -142,9 +120,6 @@ export const SETTING_DEFAULTS = {
   mail_from_name: "Growth Hub",
   mail_from_address: "no-reply@example.com",
 
-  // Contact
-  contact_enabled: true,
-
   // Maintenance
   maintenance_mode: false,
   maintenance_message: "We are performing scheduled maintenance. Please check back soon.",
@@ -155,10 +130,6 @@ export type SettingKey = keyof Settings;
 
 /** Settings that must never be sent to the browser. */
 export const SECRET_SETTINGS: SettingKey[] = [
-  "stripe_secret_key",
-  "stripe_webhook_secret",
-  "paypal_secret",
-  "razorpay_key_secret",
   "smtp_pass",
   "s3_secret_key",
   "blob_token",
