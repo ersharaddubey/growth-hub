@@ -73,7 +73,6 @@ export default async function WorkspaceHome({ params, searchParams }: { params: 
   const canCompose = roleCan(role, "post.create");
   const canApprove = roleCan(role, "approve");
   const canChannels = roleCan(role, "channels.manage");
-  const isOwner = workspace.ownerId === user.id;
   const channelById = new Map(channels.map((c) => [c.id, c]));
   const unhealthy = channelProblems(channels);
   const steps = {
@@ -280,11 +279,6 @@ export default async function WorkspaceHome({ params, searchParams }: { params: 
               <Meter label={t("dash.home.meterSeats")} used={seats} limit={entitlements.maxMembers} usedText={num(seats)} limitText={limitText(entitlements.maxMembers)} />
               {x.allowed ? <Meter label={t("dash.home.meterX")} used={usage.xPosts} limit={x.limit} usedText={num(usage.xPosts)} limitText={limitText(x.limit)} critical /> : <p className="text-sm text-muted">{t("dash.home.noX")}</p>}
             </div>
-            {isOwner && !entitlements.isPremium ? (
-              <ButtonLink href="/pricing" size="sm" variant="secondary" className="mt-4 w-full">
-                {t("dash.banner.cta")}
-              </ButtonLink>
-            ) : null}
           </Panel>
         </div>
       </div>
