@@ -1,13 +1,9 @@
 import {
   Braces,
-  Building2,
   CalendarDays,
   ChartColumn,
-  CreditCard,
   FileSpreadsheet,
   Images,
-  Languages,
-  LayoutDashboard,
   Link2,
   ListOrdered,
   Recycle,
