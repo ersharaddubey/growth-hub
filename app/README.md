@@ -217,7 +217,7 @@ Run `npm run typecheck && npm run build` and restart the app and the worker afte
 ## Environment variables
 
 Optional; the web installer writes `storage/config.json`. `.env.example` lists every variable the
-code reads: database (`DATABASE_URL` or `DB_*`), `APP_INSTALLED`, `ADMIN_*`, `SITE_URL`,
+code reads: database (`MONGODB_URI`), `APP_INSTALLED`, `ADMIN_*`, `SITE_URL`,
 `STORAGE_DIR`, `PORT`/`HOST`, `TRUSTED_PROXY_HOPS`, `CRON_SECRET`, `APP_SECRET`, `WORKER_URL`,
 `WORKER_INTERVAL_SEC`, media storage (`STORAGE_DRIVER`, `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`,
 `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_PUBLIC_URL`, `S3_PATH_STYLE`,
