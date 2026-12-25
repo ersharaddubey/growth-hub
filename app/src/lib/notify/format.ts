@@ -43,6 +43,7 @@ const SUBJECT_PREFIX: Record<NotifyEvent, string> = {
 
 /** True for events that need attention (red / "Attention" styling). */
 export function isProblem(event: NotifyEvent): boolean {
+  return event === "post_failed" || event === "channel_disconnected";
 }
 
 export interface NotificationText {
