@@ -142,7 +142,7 @@ async function emailWorkspaceOwner(workspaceId: number, payload: NotifyPayload, 
 }
 
 /**
- * Account notifications (plan usage): sent to the owner's account email and to the subscribed
+ * Account notifications: sent to the owner's account email and to the subscribed
  * notification channels of every workspace the owner owns (an email channel to the same address
  * replaces the account email). Returns the number of successful deliveries. Never throws.
  */
