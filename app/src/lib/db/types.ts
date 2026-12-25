@@ -3,7 +3,6 @@ export interface SettingsDoc { key: string; value: string | null; }
 export interface UserDoc {
   id: number; name: string; email: string; password_hash: string;
   role: "user" | "admin"; status: "active" | "banned";
-  plan_id: number | null; plan_expires_at: string | null;
   created_at: string; updated_at: string;
 }
 export interface SessionDoc {
@@ -12,14 +11,6 @@ export interface SessionDoc {
 }
 export interface PasswordResetDoc {
   token_hash: string; user_id: number; expires_at: string; created_at: string;
-}
-export interface PlanDoc {
-  id: number; name: string; description: string | null;
-  price_monthly: number; price_yearly: number; features: string | null;
-  max_channels: number; max_scheduled_monthly: number; max_members: number;
-  max_x_posts_monthly: number; allow_rss: number; allow_api: number;
-  allow_white_label: number; remove_branding: number;
-  is_free: number; is_active: number; is_featured: number; sort_order: number; created_at: string;
 }
 export interface PageDoc {
   id: number; slug: string; title: string; content: string;
@@ -146,7 +137,6 @@ export interface DataDeletionRequestDoc {
   status: "received" | "completed"; created_at: string; completed_at: string | null;
 }
 export type User = UserDoc;
-export type Plan = PlanDoc;
 export type Page = PageDoc;
 export type WorkspaceRow = WorkspaceDoc;
 export type WorkspaceMemberRow = WorkspaceMemberDoc;
