@@ -1,0 +1,20 @@
+# Optional: agar aap submodules mode use karna chahte ho (history preserve)
+# Default manage.sh init history delete karke vendor karta hai.
+# Submodule mode ke liye:
+#   git submodule add https://github.com/brightbeanxyz/brightbean-studio.git packages/brightbean-studio
+#   git submodule add https://github.com/inovector/mixpost.git packages/mixpost
+#   git submodule add https://github.com/gitroomhq/postiz-app.git packages/postiz-app
+#   git submodule add https://github.com/epifive/queuezen.git packages/queuezen
+
+[submodule "packages/brightbean-studio"]
+	path = packages/brightbean-studio
+	url = https://github.com/brightbeanxyz/brightbean-studio.git
+[submodule "packages/mixpost"]
+	path = packages/mixpost
+	url = https://github.com/inovector/mixpost.git
+[submodule "packages/postiz-app"]
+	path = packages/postiz-app
+	url = https://github.com/gitroomhq/postiz-app.git
+[submodule "packages/queuezen"]
+	path = packages/queuezen
+	url = https://github.com/epifive/queuezen.git
