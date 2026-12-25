@@ -1,6 +1,6 @@
 import "server-only";
 import { getDb, now } from "./db";
-import type { BlogPost as Post } from "./db/schema";
+import type { BlogPost as Post } from "./db/types";
 import { fillPlaceholders, getSettings } from "./settings";
 
 export type PostSummary = Pick<Post, "id" | "slug" | "title" | "excerpt" | "cover_image" | "published_at" | "content">;
