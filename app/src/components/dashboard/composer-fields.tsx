@@ -265,7 +265,7 @@ export function LinkBuilder({
 }
 
 /** Network options of one channel tab (post type, YouTube title, Mastodon visibility…). */
-export function OptionsPanel({ platform, options, onChange, mediaOptions }: { platform: Platform; options: PlatformOptions; onChange: (patch: PlatformOptions) => void; mediaOptions: Array<{ id: number; label: string }> }) {
+export function OptionsPanel({ platform, options, onChange, mediaOptions, pinterestBoards = [] }: { platform: Platform; options: PlatformOptions; onChange: (patch: PlatformOptions) => void; mediaOptions: Array<{ id: number; label: string }>; pinterestBoards?: Array<{ id: string; name: string }> }) {
   const t = useT();
   const key = platform === "instagram_login" ? "instagram" : platform;
   const current = normalizePlatformOptions({ [key]: (options as Record<string, unknown>)[key] ?? {} }) as Required<PlatformOptions>;
@@ -423,6 +423,24 @@ export function OptionsPanel({ platform, options, onChange, mediaOptions }: { pl
           <Checkbox label={t("dash.compose.opt.noPreview")} checked={current.telegram.disablePreview} onChange={(e) => set("telegram", { disablePreview: e.target.checked })} />
         </div>
       );
+    case "pinterest": {
+      const pin = current.pinterest;
+      return (
+        <div className={row}>
+          {label(
+            "Pinterest board",
+            <Select value={pin.boardId || pinterestBoards[0]?.id || ""} onChange={(e) => set("pinterest", { boardId: e.target.value })}>
+              {pinterestBoards.map((board) => (
+                <option key={board.id} value={board.id}>{board.name}</option>
+              ))}
+            </Select>,
+            true,
+          )}
+          {label("Pin title", <Input value={pin.title} maxLength={100} onChange={(e) => set("pinterest", { title: e.target.value })} dir="auto" />, true)}
+          {label("Destination URL", <Input value={pin.link} maxLength={2048} onChange={(e) => set("pinterest", { link: e.target.value })} dir="ltr" placeholder="https://" />, true)}
+        </div>
+      );
+    }
     case "discord":
       return (
         <div className={row}>
