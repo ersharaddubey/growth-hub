@@ -1,6 +1,6 @@
 import "server-only";
 import { getDb, now } from "./db";
-import type { Plan } from "./db/schema";
+import type { Plan } from "./db/types";
 import type { SessionUser } from "./auth/session";
 
 /**
