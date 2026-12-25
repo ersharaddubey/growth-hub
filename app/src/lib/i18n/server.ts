@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { getDb } from "../db";
-import type { Language } from "../db/schema";
+import type { Language } from "../db/types";
 import { getSettings, type Settings } from "../settings";
 import { interpolate, MESSAGES, type MessageKey, type TranslatableSetting, type Translator } from "./messages";
 
