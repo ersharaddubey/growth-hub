@@ -35,7 +35,7 @@ function api<T = Record<string, unknown>>(ctx: DriverContext, path: string, toke
 
 function basicAuth(ctx: DriverContext): Record<string, string> {
   const app = requireApp(ctx, P);
-  return { Authorization: `Basic ${btoa(`${encodeURIComponent(app.clientId)}:${encodeURIComponent(app.clientSecret)}`)}` };
+  return { Authorization: `Basic ${btoa(`${app.clientId}:${app.clientSecret}`)}` };
 }
 
 async function tokenRequest(ctx: DriverContext, form: Record<string, string>) {
@@ -197,6 +197,25 @@ export const pinterestDriver: PlatformDriver = {
     if (!id) throw new DriverError("Pinterest did not return the new Pin id.", "unknown", { platform: P });
     await input.saveState({ pinterestPin: { id } });
     return { externalId: id, permalink: pinUrl(id) };
+  },
+
+  async revoke(ctx, channel) {
+    const tokens = [channel.credentials.accessToken, channel.credentials.refreshToken].filter((value): value is string => Boolean(value));
+    let revoked = false;
+    for (const token of tokens) {
+      try {
+        await call(ctx, P, `${API}/oauth/token/revoke`, {
+          method: "POST",
+          headers: basicAuth(ctx),
+          form: { token },
+          mapError: (r) => pinterestError(ctx, r),
+        });
+        revoked = true;
+      } catch {
+        // Disconnect must still complete if Pinterest requires app-owner 2FA for revocation.
+      }
+    }
+    return revoked;
   },
 
   async deleteRemote(ctx, channel, externalId) {
