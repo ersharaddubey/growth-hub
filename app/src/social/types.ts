@@ -578,14 +578,12 @@ export const NOTIFY_EVENTS = [
   "channel_expiring",
   "channel_disconnected",
   "rss_failed",
-  "quota_warning",
-  "quota_reached",
   "test",
 ] as const;
 export type NotifyEvent = (typeof NOTIFY_EVENTS)[number];
 
 /** Events a new notification channel receives (post_published is noisy, so it's opt-in). */
-export const DEFAULT_NOTIFY_EVENTS: readonly NotifyEvent[] = ["post_failed", "approval_requested", "approval_decided", "channel_expiring", "channel_disconnected", "rss_failed", "quota_warning", "quota_reached"];
+export const DEFAULT_NOTIFY_EVENTS: readonly NotifyEvent[] = ["post_failed", "approval_requested", "approval_decided", "channel_expiring", "channel_disconnected", "rss_failed"];
 
 /** What every notification channel receives (also the JSON body of webhooks). Keys are snake_case, like the REST API's, `data` keys included. */
 export interface NotifyPayload {
