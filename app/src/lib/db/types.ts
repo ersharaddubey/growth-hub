@@ -4,7 +4,6 @@ export interface UserDoc {
   id: number; name: string; email: string; password_hash: string;
   role: "user" | "admin"; status: "active" | "banned";
   plan_id: number | null; plan_expires_at: string | null;
-  stripe_customer_id: string | null; stripe_subscription_id: string | null;
   created_at: string; updated_at: string;
 }
 export interface SessionDoc {
