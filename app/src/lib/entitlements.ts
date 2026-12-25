@@ -4,8 +4,6 @@ import type { SessionUser } from "./auth/session";
 
 /** Every account in this private installation has unrestricted publishing access. */
 export interface Entitlements {
-  plan: null;
-  isPremium: true;
   maxChannels: number;
   maxScheduledMonthly: number;
   maxMembers: number;
@@ -14,12 +12,9 @@ export interface Entitlements {
   allowApi: boolean;
   allowWhiteLabel: boolean;
   removeBranding: boolean;
-  expiresAt: null;
 }
 
 const PRIVATE_ENTITLEMENTS: Entitlements = {
-  plan: null,
-  isPremium: true,
   maxChannels: 0,
   maxScheduledMonthly: 0,
   maxMembers: 0,
@@ -28,7 +23,6 @@ const PRIVATE_ENTITLEMENTS: Entitlements = {
   allowApi: true,
   allowWhiteLabel: true,
   removeBranding: true,
-  expiresAt: null,
 };
 
 export async function getEntitlements(_user: Pick<SessionUser, "role"> | null): Promise<Entitlements> {
