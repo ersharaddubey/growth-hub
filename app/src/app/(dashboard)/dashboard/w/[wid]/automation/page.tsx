@@ -8,7 +8,6 @@ import { DashHeader, Empty, Panel } from "@/components/dashboard/ui";
 import { PlatformIcon } from "@/components/social/platform-icon";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { ButtonLink } from "@/components/ui/button";
 import { getWorkspaceChannels } from "@/lib/channels";
 import { formatDateTime, formatNumber, formatRelative } from "@/lib/dash-format";
 import { requireWorkspace } from "@/lib/dashboard";
@@ -120,12 +119,6 @@ export default async function AutomationPage({ params, searchParams }: { params:
       {!entitlements.allowRss ? (
         <Alert tone="warning" title={t("dash.rss.upgradeTitle")}>
           <p>{t("dash.rss.upgrade")}</p>
-          {workspace.ownerId === user.id ? (
-            <ButtonLink href="/pricing" size="sm" className="mt-3">
-              <Crown aria-hidden />
-              {t("dash.banner.cta")}
-            </ButtonLink>
-          ) : null}
         </Alert>
       ) : null}
 
