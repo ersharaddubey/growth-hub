@@ -1,6 +1,6 @@
 import "server-only";
 import { getDb, nextId, now } from "../db";
-import type { Payment, Plan } from "../db/schema";
+import type { Payment, Plan } from "../db/types";
 import type { Settings } from "../settings";
 
 export type Gateway = "stripe" | "paypal" | "razorpay" | "offline";
