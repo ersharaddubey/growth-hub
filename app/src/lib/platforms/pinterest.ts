@@ -184,7 +184,7 @@ export const pinterestDriver: PlatformDriver = {
           name: asString(me.username) || channel.name,
           handle: asString(me.username) ? `@${asString(me.username)}` : channel.handle,
           avatarUrl: asString(me.profile_image) || "",
-          profileUrl: asString(me.username) ? `https://www.pinterest.com/${asString(me.username)}/` : channel.profileUrl,
+          profileUrl: asString(me.username) ? `https://www.pinterest.com/${asString(me.username)}/` : "https://www.pinterest.com/",
           meta: { ...channel.meta, username: asString(me.username), boards: boardList, defaultBoardId: asString(channel.meta.defaultBoardId) || boardList[0]?.id || "" },
         },
       };
@@ -196,9 +196,9 @@ export const pinterestDriver: PlatformDriver = {
   async publish(ctx, input: PublishInput): Promise<PublishResult> {
     const { channel, content } = input;
     const token = accessToken(channel);
-    const selectedBoardId = boardId(channel, content.options.pinterest?.boardId);
     const saved = asRecord(input.target.uploadState.pinterestPin);
     if (asString(saved.id)) return { externalId: asString(saved.id), permalink: pinUrl(asString(saved.id)) };
+    const selectedBoardId = boardId(channel, content.options.pinterest?.boardId);
 
     const image = input.media.find((asset) => asset.kind === "image" && /^image\/(jpeg|png)$/i.test(asset.mime));
     if (!image) throw new DriverError("Pinterest requires one JPEG or PNG image for an Image Pin.", "media", { platform: P });
