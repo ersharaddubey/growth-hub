@@ -6,7 +6,7 @@ import { notifyApprovalRequested } from "../approvals";
 import { getWorkspaceChannels, type ChannelRecord } from "../channels";
 import { isDemoMode } from "../config";
 import { getDb, now, nextId } from "../db";
-import type { RssFeedRow } from "../db/schema";
+import type { RssFeedRow } from "../db/types";
 import { guardedLookup, isPrivateAddress, parsePublicUrl, ToolInputError } from "../net/ssrf";
 import { buildNotifyPayload, notifyWorkspace, workspaceDashboardPath } from "../notify";
 import { getEntitlementsForUserId } from "../plans";
