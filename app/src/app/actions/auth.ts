@@ -44,7 +44,7 @@ export async function login(_prev: FormState, formData: FormData): Promise<FormS
   await createSession(user.id);
   redirect(safeNextPath(formData.get("next"), user.role === "admin" ? "/admin" : "/dashboard"));
 }
-\nexport async function logout(): Promise<void> {
+export async function logout(): Promise<void> {
   await destroySession();
   redirect("/");
 }

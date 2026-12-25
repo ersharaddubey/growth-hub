@@ -169,7 +169,6 @@ export async function saveConnectedAccount(
       { id: existing.id },
       { $set: { ...profile, status: "active", last_error: null, last_checked_at: ts, connected_by: options.connectedBy } },
     );
-    await channelQuotaAlert(workspace.ownerId, options.entitlements.maxChannels);
     return { ok: true, id: existing.id, created: false };
   }
   const slots = normalizeWorkspaceSettings(typeof workspace.settings === "string" ? parseJson(workspace.settings) : workspace.settings).defaultSlots;
@@ -189,15 +188,7 @@ export async function saveConnectedAccount(
     queue_paused: 0,
     created_at: ts,
   } as any);
-  await channelQuotaAlert(workspace.ownerId, options.entitlements.maxChannels);
   return { ok: true, id, created: true };
-}
-
-/** quota_warning / quota_reached of the plan's channel limit after a channel was added (once a month each). */
-async function channelQuotaAlert(ownerId: number, limit: number): Promise<void> {
-  if (limit <= 0) return;
-  const { checkQuotaAlerts } = await import("@/lib/notify/quota");
-  await checkQuotaAlerts(ownerId, "channels", await countOwnerChannels(ownerId), limit);
 }
 
 /** New credentials after a token refresh (rotating refresh tokens: write both in this one update). */

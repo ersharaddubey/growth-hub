@@ -61,4 +61,3 @@ export function Hero({ t, title, subtitle, signedIn, locale }: { t: Translator; 
     </section>
   );
 }
-\n

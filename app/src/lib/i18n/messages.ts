@@ -609,8 +609,8 @@ export const MESSAGES = {
   "account.noExpiry": "No end date.",
   "account.adminPlan": "Administrator",
   "account.adminText": "Administrator account: every feature, no limits and no end date.",
-  "account.freeText": "Free plan. Upgrade for more channels and posts, team members, posting to X and RSS."
-  "account.noBranding": ", no branding on approval links",
+  "account.freeText": "Free plan. All features are available in this private installation.",
+  "account.noBranding": "No branding on approval links",
   "account.extend": "Extend plan",
   "account.upgrade": "Upgrade",
   "account.profile": "Profile",
