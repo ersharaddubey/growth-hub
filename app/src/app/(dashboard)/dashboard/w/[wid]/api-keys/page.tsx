@@ -21,7 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /** API keys of the workspace and the REST API reference. */
 export default async function ApiKeysPage({ params }: { params: Promise<{ wid: string }> }) {
-  const { user, workspace, role } = await requireWorkspace((await params).wid);
+  const { workspace, role } = await requireWorkspace((await params).wid);
   const [t, locale, entitlements, keys, origin] = await Promise.all([getT(), getLocale(), getWorkspaceEntitlements(workspace), getWorkspaceApiKeys(workspace.id), baseUrl()]);
   const canManage = roleCan(role, "settings.manage");
   const auth = `-H "Authorization: Bearer YOUR_API_KEY"`;
