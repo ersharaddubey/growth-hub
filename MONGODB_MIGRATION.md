@@ -33,7 +33,7 @@ Optional: `DB_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `APP_INSTALLED=true`.
 
 ## Status
 
-All queries use the MongoDB driver. Not ported yet: the demo data seed (`DEMO_SEED`).
+All application database queries use the MongoDB driver. The obsolete SQL-based demo seed hook was removed; demo sample data is not part of the MongoDB bootstrap.
 
 Multi-document changes that used SQL transactions now run as separate writes.
 
