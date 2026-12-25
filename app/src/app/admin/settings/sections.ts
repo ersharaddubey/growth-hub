@@ -149,7 +149,7 @@ export const SETTING_SECTIONS: SettingSection[] = [
   {
     slug: "email",
     title: "Email",
-    description: "SMTP server used for notifications, team invites, password resets and contact-form messages.",
+    description: "SMTP server used for notifications, team invites and password resets.",
     fields: [
       { key: "mail_enabled", label: "Send emails", type: "switch" },
       { key: "smtp_host", label: "SMTP host", type: "text", placeholder: "smtp.example.com" },
@@ -159,13 +159,6 @@ export const SETTING_SECTIONS: SettingSection[] = [
       { key: "smtp_pass", label: "Password", type: "password" },
       { key: "mail_from_name", label: "Sender name", type: "text" },
       { key: "mail_from_address", label: "Sender email", type: "email" },
-    ],
-  },
-  {
-    slug: "users",
-    title: "Users",
-    description: "Registration and access rules.",
-    fields: [
     ],
   },
   {
