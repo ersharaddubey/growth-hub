@@ -158,7 +158,7 @@ export const SETUP_GUIDES: Partial<Record<Platform, SetupGuide>> = {
     ],
     tips: [
       "Growth Hub lists each board as a separate channel, so you can schedule different content to different boards.",
-      "Pinterest Image Pins currently support one public HTTPS JPEG, PNG or WebP image; video Pins are not included in this integration.",
+      "Pinterest Image Pins currently support one public HTTPS JPEG or PNG image; video Pins are not included in this integration.",
       "Pinterest refresh tokens rotate and expire; reconnect when the refresh token expires or is revoked.",
     ],
   },
