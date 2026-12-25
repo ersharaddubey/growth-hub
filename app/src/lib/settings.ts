@@ -92,6 +92,9 @@ export const SETTING_DEFAULTS = {
   /** Google Cloud OAuth client for YouTube. */
   google_client_id: "",
   google_client_secret: "",
+  /** Pinterest API v5 OAuth application. */
+  pinterest_app_id: "",
+  pinterest_app_secret: "",
   /** Every platform uses the Simulated driver (testing only; DEMO_MODE forces it on). */
   platforms_simulated: false,
 
@@ -165,6 +168,7 @@ export const SECRET_SETTINGS: SettingKey[] = [
   "x_client_secret",
   "linkedin_client_secret",
   "google_client_secret",
+  "pinterest_app_secret",
 ];
 
 const globalForSettings = globalThis as unknown as { __growthHubSettings?: Settings };
