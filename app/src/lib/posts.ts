@@ -2,7 +2,7 @@ import "server-only";
 import { getDb, nextId, now } from "./db";
 import type { PostRow, PostTargetRow } from "./db/types";
 import { getWorkspaceChannels, type ChannelRecord } from "./channels";
-import { getEntitlementsForUserId } from "./plans";
+import { getEntitlementsForUserId } from "./entitlements";
 import { checkQuotaAlerts } from "./notify/quota";
 import { getUsage, releasePosts, reservePosts, usageMonth } from "./usage";
 import type { WorkspaceRecord } from "./workspaces";
