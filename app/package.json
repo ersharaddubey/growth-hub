@@ -1,5 +1,5 @@
 {
-  "name": "queuezen",
+  "name": "growth-hub",
   "version": "1.0.0",
   "private": true,
   "license": "MIT",
@@ -37,7 +37,7 @@
     "tailwindcss": "^4",
     "typescript": "^5"
   },
-  "description": "Queuezen - social media scheduler SaaS built with Next.js (MongoDB only)",
+  "description": "Growth Hub - social media scheduler SaaS built with Next.js (MongoDB only). Multi-Page + cross-platform posting.",
   "engines": {
     "node": ">=20.9.0"
   }
