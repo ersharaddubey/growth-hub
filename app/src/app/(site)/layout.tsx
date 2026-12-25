@@ -7,7 +7,7 @@ import { SiteHeader } from "@/components/site/header";
 import { HtmlLang } from "@/components/site/html-lang";
 import { RawHtml } from "@/components/site/raw-html";
 import { I18nProvider } from "@/lib/i18n/client";
-import { getClientMessages, getT, localSetting } from "@/lib/i18n/server";
+import { getClientMessages, getLocale, getT, localSetting } from "@/lib/i18n/server";
 import { maybeLazyTick } from "@/lib/lazy-tick";
 import { absoluteUrl, getSiteContext, uploadUrl } from "@/lib/site";
 
@@ -45,7 +45,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function SiteLayout({ children }: { children: ReactNode }) {
   const { settings, user } = await getSiteContext();
-  const locale = await (await import('@/lib/i18n/server')).getLocale();
+  const locale = await getLocale();
   maybeLazyTick();
   const t = await getT();
 
