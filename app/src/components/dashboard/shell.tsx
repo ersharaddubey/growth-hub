@@ -50,7 +50,7 @@ export interface ShellWorkspace {
 }
 
 export interface ShellUsage {
-  /** Posts scheduled this month (the owner's plan quota). */
+  /** Posts scheduled this month (usage information only). */
   used: number;
   /** 0 = unlimited. */
   limit: number;
