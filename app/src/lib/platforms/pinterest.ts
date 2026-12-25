@@ -85,7 +85,24 @@ const accessToken = (channel: DriverChannel) => {
   return channel.credentials.accessToken;
 };
 
-const boardId = (channel: DriverChannel) => channel.externalId;
+function boardsFor(channel: DriverChannel): Array<{ id: string; name: string; url: string }> {
+  const raw = Array.isArray(channel.meta.boards) ? channel.meta.boards : [];
+  return raw.flatMap((item) => {
+    const board = asRecord(item);
+    const id = asString(board.id);
+    return id ? [{ id, name: asString(board.name) || id, url: asString(board.url) }] : [];
+  });
+}
+
+function boardId(channel: DriverChannel, requested?: string): string {
+  const boards = boardsFor(channel);
+  const id = requested || asString(channel.meta.defaultBoardId) || boards[0]?.id || "";
+  if (!id || !boards.some((board) => board.id === id)) {
+    throw new DriverError("Choose a Pinterest board connected to this account.", "validation", { platform: P, code: "board" });
+  }
+  return id;
+}
+
 const pinUrl = (id: string) => `https://www.pinterest.com/pin/${encodeURIComponent(id)}/`;
 
 export const pinterestDriver: PlatformDriver = {
@@ -116,22 +133,25 @@ export const pinterestDriver: PlatformDriver = {
     ]);
     const me = asRecord(meRes.data);
     const username = asString(me.username);
-    if (!boards.length) throw new DriverError("This Pinterest account has no boards yet. Create a board on Pinterest, then connect again.", "validation", { platform: P, code: "no_boards" });
+    const userId = asString(me.id);
+    const boardList = boards.filter((board) => asString(board.id)).map((board) => ({
+      id: asString(board.id),
+      name: asString(board.name) || asString(board.id),
+      url: asString(board.url),
+    }));
+    if (!userId) throw new DriverError("Pinterest returned no account id.", "auth", { platform: P });
+    if (!boardList.length) throw new DriverError("This Pinterest account has no boards yet. Create a board on Pinterest, then connect again.", "validation", { platform: P, code: "no_boards" });
 
-    return boards.filter((b) => asString(b.id)).map((board) => {
-      const id = asString(board.id);
-      const name = asString(board.name) || id;
-      return {
-        externalId: id,
-        name,
-        handle: username ? `@${username} · ${name}` : name,
-        avatarUrl: asString(me.profile_image),
-        profileUrl: asString(board.url) || (username ? `https://www.pinterest.com/${username}/` : "https://www.pinterest.com/"),
-        credentials,
-        tokenExpiresAt: expiresAt,
-        meta: { username, boardId: id, boardName: name, boardUrl: asString(board.url), accountType: asString(me.account_type), refreshExpiresAt },
-      };
-    });
+    return [{
+      externalId: userId,
+      name: username || userId,
+      handle: username ? `@${username}` : userId,
+      avatarUrl: asString(me.profile_image),
+      profileUrl: username ? `https://www.pinterest.com/${username}/` : "https://www.pinterest.com/",
+      credentials,
+      tokenExpiresAt: expiresAt,
+      meta: { username, pinterestUserId: userId, boards: boardList, defaultBoardId: boardList[0].id, accountType: asString(me.account_type), refreshExpiresAt },
+    }];
   },
 
   async refresh(ctx, channel) {
@@ -148,20 +168,24 @@ export const pinterestDriver: PlatformDriver = {
 
   async testConnection(ctx, channel) {
     try {
-      const [meRes, boardRes] = await Promise.all([
+      const [meRes, boards] = await Promise.all([
         api(ctx, "/user_account", accessToken(channel)),
-        api(ctx, `/boards/${encodeURIComponent(boardId(channel))}`, accessToken(channel)),
+        listBoards(ctx, accessToken(channel)),
       ]);
       const me = asRecord(meRes.data);
-      const board = asRecord(boardRes.data);
+      const boardList = boards.filter((board) => asString(board.id)).map((board) => ({
+        id: asString(board.id),
+        name: asString(board.name) || asString(board.id),
+        url: asString(board.url),
+      }));
       return {
         ok: true,
         account: {
-          name: asString(board.name) || channel.name,
-          handle: asString(me.username) ? `@${asString(me.username)} · ${asString(board.name)}` : channel.handle,
+          name: asString(me.username) || channel.name,
+          handle: asString(me.username) ? `@${asString(me.username)}` : channel.handle,
           avatarUrl: asString(me.profile_image) || "",
-          profileUrl: asString(board.url) || asString(channel.meta.boardUrl),
-          meta: { ...channel.meta, username: asString(me.username), boardName: asString(board.name) },
+          profileUrl: asString(me.username) ? `https://www.pinterest.com/${asString(me.username)}/` : channel.profileUrl,
+          meta: { ...channel.meta, username: asString(me.username), boards: boardList, defaultBoardId: asString(channel.meta.defaultBoardId) || boardList[0]?.id || "" },
         },
       };
     } catch (error) {
@@ -172,6 +196,7 @@ export const pinterestDriver: PlatformDriver = {
   async publish(ctx, input: PublishInput): Promise<PublishResult> {
     const { channel, content } = input;
     const token = accessToken(channel);
+    const selectedBoardId = boardId(channel, content.options.pinterest?.boardId);
     const saved = asRecord(input.target.uploadState.pinterestPin);
     if (asString(saved.id)) return { externalId: asString(saved.id), permalink: pinUrl(asString(saved.id)) };
 
@@ -185,7 +210,7 @@ export const pinterestDriver: PlatformDriver = {
     const title = (pinOptions?.title || content.text.trim().split("\n")[0]).slice(0, 100);
     const link = pinOptions?.link || content.link;
     const payload = {
-      board_id: boardId(channel),
+      board_id: selectedBoardId,
       title,
       description: content.text.trim().slice(0, 800),
       ...(link ? { link: link.slice(0, 2048) } : {}),
@@ -232,12 +257,13 @@ export const pinterestDriver: PlatformDriver = {
     if (asString(saved.id)) return { externalId: asString(saved.id), permalink: pinUrl(asString(saved.id)) };
     if (!input.uploadState.pinterestCreating) return null;
     const token = accessToken(input.channel);
+    const selectedBoardId = boardId(input.channel, input.content.options.pinterest?.boardId);
     const since = Date.parse(input.since);
     const expected = input.content.text.trim();
     if (!expected) return null;
     let bookmark = "";
     for (let page = 0; page < 3; page++) {
-      const res = await api(ctx, `/boards/${encodeURIComponent(boardId(input.channel))}/pins`, token, {
+      const res = await api(ctx, `/boards/${encodeURIComponent(selectedBoardId)}/pins`, token, {
         query: { page_size: "100", ...(bookmark ? { bookmark } : {}) },
       });
       const items = Array.isArray(res.data.items) ? res.data.items : [];
