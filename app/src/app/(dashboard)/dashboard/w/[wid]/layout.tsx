@@ -5,7 +5,6 @@ import { isDemoMode } from "@/lib/config";
 import { requireWorkspace } from "@/lib/dashboard";
 import { formatNumber } from "@/lib/dash-format";
 import { getLocale, getT } from "@/lib/i18n/server";
-import { getEntitlements } from "@/lib/plans";
 import { getSettings } from "@/lib/settings";
 import { uploadUrl } from "@/lib/site";
 import { getUsage } from "@/lib/usage";
@@ -18,12 +17,11 @@ import { getUserWorkspaces, getWorkspaceEntitlements } from "@/lib/workspaces";
  */
 export default async function WorkspaceLayout({ children, params }: { children: ReactNode; params: Promise<{ wid: string }> }) {
   const { user, workspace, role } = await requireWorkspace((await params).wid);
-  const [settings, locale, memberships, ownerEntitlements, userEntitlements, usage, t] = await Promise.all([
+  const [settings, locale, memberships, ownerEntitlements, usage, t] = await Promise.all([
     getSettings(),
     getLocale(),
     getUserWorkspaces(user.id),
     getWorkspaceEntitlements(workspace),
-    getEntitlements(user),
     getUsage(workspace.ownerId),
     getT(),
   ]);
@@ -51,7 +49,6 @@ export default async function WorkspaceLayout({ children, params }: { children: 
       banner={banner}
       demo={isDemoMode()}
       defaultTheme={settings.default_theme as ThemeChoice}
-      isPremium={userEntitlements.isPremium}
     >
       {children}
     </DashboardShell>
