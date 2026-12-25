@@ -178,6 +178,8 @@ export const pinterestDriver: PlatformDriver = {
         name: asString(board.name) || asString(board.id),
         url: asString(board.url),
       }));
+      const savedDefault = asString(channel.meta.defaultBoardId);
+      const defaultBoardId = boardList.some((board) => board.id === savedDefault) ? savedDefault : boardList[0]?.id || "";
       return {
         ok: true,
         account: {
@@ -185,7 +187,7 @@ export const pinterestDriver: PlatformDriver = {
           handle: asString(me.username) ? `@${asString(me.username)}` : channel.handle,
           avatarUrl: asString(me.profile_image) || "",
           profileUrl: asString(me.username) ? `https://www.pinterest.com/${asString(me.username)}/` : "https://www.pinterest.com/",
-          meta: { ...channel.meta, username: asString(me.username), boards: boardList, defaultBoardId: asString(channel.meta.defaultBoardId) || boardList[0]?.id || "" },
+          meta: { ...channel.meta, username: asString(me.username), boards: boardList, defaultBoardId },
         },
       };
     } catch (error) {
