@@ -14,7 +14,7 @@ import { formatDateTime, formatNumber, formatRelative } from "@/lib/dash-format"
 import { requireWorkspace } from "@/lib/dashboard";
 import { plural, type MessageKey } from "@/lib/i18n/messages";
 import { getLocale, getT } from "@/lib/i18n/server";
-import { atLimit } from "@/lib/plans";
+import { atLimit } from "@/lib/entitlements";
 import { countPostsByStatus } from "@/lib/posts";
 import { countSeats, getInvites, getMembers, getWorkspaceEntitlements } from "@/lib/workspaces";
 import { canManageMember, roleCan } from "@/social/normalize";
