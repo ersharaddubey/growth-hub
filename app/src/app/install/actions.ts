@@ -95,10 +95,6 @@ export async function runInstall(formData: FormData): Promise<InstallResult> {
       password_hash: await hashPassword(adminPassword),
       role: "admin",
       status: "active",
-      plan_id: null,
-      plan_expires_at: null,
-      stripe_customer_id: null,
-      stripe_subscription_id: null,
       created_at: ts,
       updated_at: ts,
     });
