@@ -56,7 +56,6 @@ const ADMIN_LIMITS: Limits = {
   allowApi: true,
   allowWhiteLabel: true,
   removeBranding: true,
-  maxAiMonthly: 0,
 };
 
 export async function getActivePlans(): Promise<Plan[]> {

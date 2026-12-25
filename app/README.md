@@ -144,7 +144,6 @@ app/api/oauth/[platform]/  start, callback ({SITE_URL}/api/oauth/<platform>/call
 app/api/meta/data-deletion/   Meta data deletion callback + status page
 app/api/media/             init, upload (local), complete, f/<key> (local files)
 app/api/v1/                REST API: channels, posts (+ approve/reject), media, analytics
-app/api/ai/                Composer AI assistant
 app/api/cron/tick/         Cron URL: runs one scheduler tick (secret required)
 app/api/payments/          Payment gateway callbacks for the platform's own plans
 scripts/worker.mjs         Worker: calls /api/cron/tick every WORKER_INTERVAL_SEC (15 s)
