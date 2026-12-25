@@ -102,7 +102,7 @@ export interface MediaDoc {
 }
 export interface RssFeedDoc {
   id: number; workspace_id: number; url: string; title: string; channel_ids: string; template: string;
-  mode: string; ai_rewrite: number; interval_minutes: number; status: string;
+  mode: string; interval_minutes: number; status: string;
   last_checked_at: string | null; next_check_at: string; etag: string | null; last_modified: string | null;
   last_error: string | null; created_by: number | null; options: string | null; items_posted: number;
   created_at: string; updated_at: string;

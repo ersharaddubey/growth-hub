@@ -146,7 +146,6 @@ export async function createFeed(workspaceId: number, input: FeedInput, createdB
       channel_ids: JSON.stringify(input.channelIds),
       template: input.template,
       mode: input.mode,
-      ai_rewrite: 0,
       interval_minutes: input.intervalMinutes,
       status: "active",
       last_checked_at: null,
