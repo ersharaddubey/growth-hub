@@ -6,8 +6,7 @@ connect their social accounts (Facebook Pages, Instagram with Facebook Login or 
 Threads, X, LinkedIn profiles, YouTube, Bluesky, Mastodon, Telegram, Discord), write a post once,
 adapt it per network, get it approved and let the queue publish it on time. Includes queue slots,
 a calendar, first comments and threads, bulk CSV import, RSS auto-posting, evergreen recycling,
-tracked short links with UTM tags, analytics with a best-time heatmap, an AI assistant (bring your
-own OpenAI-compatible or Anthropic key), teams with roles and client approval links, notification
+tracked short links with UTM tags, analytics with a best-time heatmap, teams with roles and client approval links, notification
 channels (email, signed webhook, Slack, Discord, Microsoft Teams, Telegram), a REST API, paid plans
 with limits, four payment gateways, a blog, multi-language/RTL and a full admin panel.
 
@@ -123,7 +122,7 @@ src/lib/
   rss/, recycle.ts         RSS/Atom parser and auto-posting; evergreen recycling + queue placement
   approvals.ts             Approval decisions, client approval links, approval notifications
   analytics/               Publications, totals, per channel, top posts, heatmap math
-  shortlinks.ts, ai.ts     Tracked short links (/l/<code>); AI assistant providers and prompts
+  shortlinks.ts             Tracked short links (/l/<code>)
   workspaces.ts, channels.ts, posts.ts, usage.ts, plans.ts
                            Workspaces/members/invites; channels (encrypted credentials, limits,
                            queue slots); posts + post_targets (validation, quota, status rules);
@@ -164,8 +163,7 @@ viewer, approver, editor, admin, owner (`roleCan()` covers capabilities such as 
 Plan limits belong to the workspace **owner** and count across every workspace they own:
 channels (`max_channels`), scheduled posts per month (`max_scheduled_monthly`, one post on three
 channels counts three), team seats (`max_members`, pending invites included), posts to X
-(`max_x_posts_monthly`, 0 = none, -1 = unlimited) and AI requests (`max_ai_monthly`, 0 =
-unlimited). Other limits: 0 = unlimited.
+(`max_x_posts_monthly`, 0 = none, -1 = unlimited). Other limits: 0 = unlimited.
 
 ### Publishing life cycle
 
@@ -226,4 +224,4 @@ code reads: database (`MONGODB_URI`), `APP_INSTALLED`, `ADMIN_*`, `SITE_URL`,
 Testing / single-company only, never on a public platform: `ALLOW_PRIVATE_WEBHOOKS`,
 `ALLOW_PRIVATE_FEEDS` (private addresses for webhooks / RSS feeds), `QZ_TEST_DRIVER` (deterministic
 test driver for every network), `QZ_TEST_METRICS` (fake analytics), `GROWTHHUB_TEST_API_OVERRIDES`
-(send API prefixes to mock servers), `AI_ANTHROPIC_BASE_URL` (mock Anthropic API), `NEXT_DIST_DIR`.
+(send API prefixes to mock servers), `NEXT_DIST_DIR`.

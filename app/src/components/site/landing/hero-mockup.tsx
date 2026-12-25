@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import { Bookmark, CalendarClock, CheckCheck, Eye, Hash, Heart, ImagePlus, MessageCircle, Repeat2, Send, Smile, Sparkles, TrendingUp } from "lucide-react";
+import { Bookmark, CalendarClock, CheckCheck, Eye, Hash, Heart, ImagePlus, MessageCircle, Repeat2, Send, Smile, TrendingUp } from "lucide-react";
 import { PlatformIcon } from "@/components/social/platform-icon";
 import type { Translator } from "@/lib/i18n/messages";
 import { cn } from "@/lib/utils";
@@ -105,8 +105,6 @@ export function HeroMockup({ t, locale }: { t: Translator; locale: string }) {
                 <span className="mt-1.5 flex items-center gap-2 text-muted">
                   <Smile className="size-3.5" />
                   <Hash className="size-3.5" />
-                  <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-primary to-violet-500 px-2 py-0.5 text-[10px] font-semibold text-white rtl:bg-gradient-to-l">
-                  </span>
                 </span>
               </div>
             </div>
