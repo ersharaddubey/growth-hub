@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
-import { Crown, KeyRound, Trash2 } from "lucide-react";
+import { KeyRound, Trash2 } from "lucide-react";
 import { deleteApiKeyAction } from "@/app/actions/dashboard/apikeys";
 import { ActionButton } from "@/components/dashboard/actions";
 import { CreateApiKeyForm } from "@/components/dashboard/api-key-forms";
 import { CopyButton } from "@/components/dashboard/copy";
 import { CodeBlock, DashHeader, DTable, DTd, DTh, Empty, Panel } from "@/components/dashboard/ui";
 import { Alert } from "@/components/ui/alert";
-import { ButtonLink } from "@/components/ui/button";
 import { getWorkspaceApiKeys } from "@/lib/api-keys";
 import { formatDateTime, formatRelative } from "@/lib/dash-format";
 import { requireWorkspace } from "@/lib/dashboard";
@@ -60,12 +59,6 @@ export default async function ApiKeysPage({ params }: { params: Promise<{ wid: s
       {!entitlements.allowApi ? (
         <Alert tone="warning" title={t("dash.api.upgradeTitle")}>
           <p>{t("dash.api.upgrade")}</p>
-          {workspace.ownerId === user.id ? (
-            <ButtonLink href="/pricing" size="sm" className="mt-3">
-              <Crown aria-hidden />
-              {t("dash.banner.cta")}
-            </ButtonLink>
-          ) : null}
         </Alert>
       ) : canManage ? (
         <Panel title={t("dash.api.createTitle")} description={t("dash.api.createText")}>
