@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { AlertTriangle, CircleMinus, Crown, Leaf, Pause, Play, RefreshCw, Rss, Trash2 } from "lucide-react";
+import { AlertTriangle, CircleMinus, Leaf, Pause, Play, RefreshCw, Rss, Trash2 } from "lucide-react";
 import { feedCommandAction, setEvergreenAction } from "@/app/actions/dashboard/automation";
 import { ActionButton } from "@/components/dashboard/actions";
 import { FeedForm, RecycleForm, type ChannelOption } from "@/components/dashboard/automation-forms";
