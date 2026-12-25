@@ -297,7 +297,7 @@ export async function countClick(linkId: number, at = new Date()): Promise<void>
         .execute();
     }
   } catch (error) {
-    console.error("[queuezen] short link click not counted:", error);
+    console.error("[growth-hub] short link click not counted:", error);
   }
 }
 

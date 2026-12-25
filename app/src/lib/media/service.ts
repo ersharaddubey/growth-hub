@@ -516,7 +516,7 @@ export async function deleteMedia(workspaceId: number, ids: number[]): Promise<{
       await adapters
         .get(item.storage)
         ?.delete(item.storageKey)
-        .catch((error: unknown) => console.error(`[queuezen] media file ${item.storageKey} could not be deleted:`, error));
+        .catch((error: unknown) => console.error(`[growth-hub] media file ${item.storageKey} could not be deleted:`, error));
     }
   }
   return { deleted: removable.length, blocked: [...inUse.keys()] };

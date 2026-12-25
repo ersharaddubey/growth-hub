@@ -28,7 +28,7 @@ export async function POST(request: Request) {
       const status = error.code === "token" ? 403 : error.code === "storage" ? 503 : 422;
       return Response.json({ error: error.message, code: error.code }, { status, headers: { "Cache-Control": "no-store" } });
     }
-    console.error("[queuezen] API media complete error:", error);
+    console.error("[growth-hub] API media complete error:", error);
     return apiError(500, "The upload couldn't be completed.");
   }
 }

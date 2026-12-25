@@ -258,7 +258,7 @@ export type FetchFeedResult =
 export async function fetchFeed(address: string, conditional: { etag?: string | null; lastModified?: string | null } = {}): Promise<FetchFeedResult> {
   let url = parseFeedUrl(address);
   const settings = await getSettings();
-  const ua = `${settings.site_name || "Queuezen"}-RSS/1.0 (+${settings.site_url || "https://queuezen.app"})`;
+  const ua = `${settings.site_name || "Growth Hub"}-RSS/1.0 (+${settings.site_url || "https://github.com/ersharaddubey/growth-hub"})`;
   for (let hop = 0; hop <= 5; hop++) {
     let res: Awaited<ReturnType<typeof undiciFetch>>;
     try {
@@ -459,7 +459,7 @@ export async function processFeed(feed: RssFeedRecord): Promise<ProcessResult> {
     fetched = await fetchFeed(feed.url, { etag: feed.etag, lastModified: feed.lastModified });
   } catch (error) {
     const message = error instanceof ToolInputError || error instanceof FeedParseError ? error.message : "The feed could not be read.";
-    if (!(error instanceof ToolInputError || error instanceof FeedParseError)) console.error("[queuezen] rss fetch failed:", error);
+    if (!(error instanceof ToolInputError || error instanceof FeedParseError)) console.error("[growth-hub] rss fetch failed:", error);
     // Back off on errors: at least an hour, never more often than the interval.
     const retry = new Date(Date.now() + Math.max(interval, 60) * 60_000).toISOString();
     await markFeed(feed.id, { status: "error", last_checked_at: ts, next_check_at: retry, last_error: message.slice(0, 1000) });

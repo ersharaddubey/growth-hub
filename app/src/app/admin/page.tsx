@@ -108,7 +108,7 @@ export default async function AdminDashboard() {
   const checklist = [
     // SITE_URL in the environment counts too (absoluteUrl() falls back to it).
     { done: Boolean(settings.site_url || process.env.SITE_URL?.trim()), label: "Set your site URL", href: "/admin/settings/general" },
-    { done: Boolean(settings.logo) || settings.site_name !== "Queuezen", label: "Add your brand name and logo", href: "/admin/settings/general" },
+    { done: Boolean(settings.logo) || settings.site_name !== "Growth Hub", label: "Add your brand name and logo", href: "/admin/settings/general" },
     { done: enabledGateways(settings).length > 0, label: "Connect a payment gateway", href: "/admin/settings/payments" },
     { done: mailConfigured(settings), label: "Configure email (SMTP)", href: "/admin/settings/email" },
     { done: Number(channels?.n ?? 0) > 0, label: "Connect your first social channel in the dashboard", href: "/dashboard" },

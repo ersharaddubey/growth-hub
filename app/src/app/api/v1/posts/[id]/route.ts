@@ -11,7 +11,7 @@ import { channelIdsFrom, contentFrom, intentOf, labelsFrom, overridesFrom, POST_
  * GET    /api/v1/posts/{id}
  * PATCH  /api/v1/posts/{id}  any of: text | content{…}, overrides, channel_ids, labels, scheduled_at,
  *                            mode, is_evergreen (missing fields keep their values)
- * DELETE /api/v1/posts/{id}  removes the post from Queuezen (409 while it is publishing)
+ * DELETE /api/v1/posts/{id}  removes the post from Growth Hub (409 while it is publishing)
  */
 export const dynamic = "force-dynamic";
 

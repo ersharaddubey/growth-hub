@@ -66,7 +66,7 @@ interface EngineMeta {
 const MAX_FAILED_CHECKS = 3;
 /** Wait between two duplicate checks. */
 const CHECK_RETRY_MS = 2 * 60_000;
-const POSSIBLE_DUPLICATE = "Queuezen couldn't check whether an earlier attempt had already published this post, so it may appear twice on the network.";
+const POSSIBLE_DUPLICATE = "Growth Hub couldn't check whether an earlier attempt had already published this post, so it may appear twice on the network.";
 
 class LeaseLost extends Error {
   constructor() {
@@ -214,7 +214,7 @@ async function logAttempt(row: PostTargetRow, outcome: string, startedMs: number
       })
       .execute();
   } catch (e) {
-    console.error("[queuezen] attempt log failed:", e);
+    console.error("[growth-hub] attempt log failed:", e);
   }
 }
 
@@ -401,7 +401,7 @@ async function publishOne(claim: ClaimedTarget): Promise<Outcome> {
       }
     } catch (error) {
       if (error instanceof LeaseLost) return "lost";
-      console.warn(`[queuezen] findExisting failed for target ${row.id}:`, error instanceof Error ? error.message : error);
+      console.warn(`[growth-hub] findExisting failed for target ${row.id}:`, error instanceof Error ? error.message : error);
       // Can't tell: a blind retry could duplicate the post, so check again a little later; after
       // two retries publish anyway, flagged as a possible duplicate.
       meta.failedChecks = (meta.failedChecks ?? 0) + 1;
@@ -481,7 +481,7 @@ async function handleFailure(
     error instanceof DriverError
       ? error
       : new DriverError(error instanceof Error ? error.message : "Publishing failed for an unknown reason.", "unknown", { retryable: true, platform, cause: error });
-  if (!(error instanceof DriverError)) console.error(`[queuezen] publish of target ${row.id} threw:`, error);
+  if (!(error instanceof DriverError)) console.error(`[growth-hub] publish of target ${row.id} threw:`, error);
   await bumpPlatformUsage(platform, { errors: 1 });
 
   // Still processing on the platform (video transcoding, container not ready): check back later.
@@ -526,7 +526,7 @@ async function afterTarget(workspace: WorkspaceRecord, row: PostTargetRow, chann
       await notifyWorkspace(workspace.id, payload, { postId: row.post_id });
     }
   } catch (e) {
-    console.error("[queuezen] after-publish step failed:", e);
+    console.error("[growth-hub] after-publish step failed:", e);
   }
 }
 
@@ -546,7 +546,7 @@ async function processBatch(claims: ClaimedTarget[], summary: EngineRunSummary):
         try {
           outcome = await publishOne(claim);
         } catch (error) {
-          if (!(error instanceof LeaseLost)) console.error(`[queuezen] target ${claim.row.id} could not be processed:`, error);
+          if (!(error instanceof LeaseLost)) console.error(`[growth-hub] target ${claim.row.id} could not be processed:`, error);
           // The lease runs out and the target is reclaimed later.
           continue;
         }

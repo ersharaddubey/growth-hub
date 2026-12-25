@@ -19,7 +19,7 @@ const drivers = new Map<Platform, SocialDriver>();
 let override: ((platform: Platform) => SocialDriver | null) | null = null;
 let builtinsLoaded = false;
 
-type CtxGlobal = { __queuezenDriverContext?: (platform: Platform) => Promise<DriverContext> };
+type CtxGlobal = { __growthHubDriverContext?: (platform: Platform) => Promise<DriverContext> };
 
 function loadBuiltins(): void {
   if (builtinsLoaded) return;
@@ -28,19 +28,19 @@ function loadBuiltins(): void {
   // The publishing engine's driverContext() (src/lib/engine/context.ts) uses this factory: app
   // credentials, the SSRF-guarded fetch and the Mastodon app store. Dynamic import: no cycle.
   const g = globalThis as CtxGlobal;
-  g.__queuezenDriverContext ??= async (platform) => (await import("./runtime")).getDriverContext(platform);
+  g.__growthHubDriverContext ??= async (platform) => (await import("./runtime")).getDriverContext(platform);
   // Load the "Simulated platforms" switch for the next lookups.
   void import("./runtime").then((m) => m.ensureDrivers()).catch(() => undefined);
 }
 
-type SimGlobal = { __qzSimulatedPlatforms?: boolean; __queuezenSettings?: { platforms_simulated?: boolean } };
+type SimGlobal = { __qzSimulatedPlatforms?: boolean; __growthHubSettings?: { platforms_simulated?: boolean } };
 
 /** Simulated platforms: DEMO_MODE, or the admin's "Simulated platforms (testing only)" switch. */
 function simulationActive(): boolean {
   if (process.env.DEMO_MODE === "true") return true;
   const g = globalThis as SimGlobal;
   if (typeof g.__qzSimulatedPlatforms === "boolean") return g.__qzSimulatedPlatforms;
-  return g.__queuezenSettings?.platforms_simulated === true;
+  return g.__growthHubSettings?.platforms_simulated === true;
 }
 
 export function registerDriver(driver: SocialDriver): void {

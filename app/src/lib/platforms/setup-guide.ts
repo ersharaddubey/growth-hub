@@ -36,9 +36,9 @@ const META_FIELDS: CredentialField[] = [
 const META_REVIEW = [
   "Your own Pages and Instagram accounts work right away (Standard Access) for people with a role on the app (Admin, Developer or Tester).",
   "To serve other people's accounts, complete Business Verification (registered business, website, privacy policy and data deletion URL).",
-  "Submit App Review for Advanced Access to every permission listed above, with one screencast per permission showing it in use in Queuezen.",
-  "Screencast tips: log in to Queuezen, open Channels, connect, pick the Page or account, write a post in the composer, publish it, show it live on the network, then show the analytics page. Say in the notes where each permission is used.",
-  "Give the reviewers a test login (an account on your Queuezen site) and short step-by-step instructions.",
+  "Submit App Review for Advanced Access to every permission listed above, with one screencast per permission showing it in use in Growth Hub.",
+  "Screencast tips: log in to Growth Hub, open Channels, connect, pick the Page or account, write a post in the composer, publish it, show it live on the network, then show the analytics page. Say in the notes where each permission is used.",
+  "Give the reviewers a test login (an account on your Growth Hub site) and short step-by-step instructions.",
   "Switch the app to Live when the review is approved.",
 ];
 
@@ -87,7 +87,7 @@ export const SETUP_GUIDES: Partial<Record<Platform, SetupGuide>> = {
       "Add Instagram testers under App roles until the app is reviewed.",
     ],
     checklist: [...META_REVIEW.slice(0, 3), "Request instagram_business_basic, instagram_business_content_publish, instagram_business_manage_comments and instagram_business_manage_insights."],
-    tips: ["Tokens last 60 days; Queuezen refreshes them automatically about 15 days before they expire.", "No Facebook Page is needed with Instagram Login."],
+    tips: ["Tokens last 60 days; Growth Hub refreshes them automatically about 15 days before they expire.", "No Facebook Page is needed with Instagram Login."],
   },
   threads: {
     fields: [
@@ -120,7 +120,7 @@ export const SETUP_GUIDES: Partial<Record<Platform, SetupGuide>> = {
       "Copy the OAuth 2.0 Client ID and Client Secret here and save.",
     ],
     checklist: ["No app review, but there is no free tier: every post costs credits.", "Scopes requested: tweet.read, tweet.write, users.read, media.write, offline.access."],
-    tips: ["October 2026 pricing: $0.015 per post, $0.20 per post containing a URL. Plans limit X posts per month (Admin → Plans).", "Access tokens last 2 hours and refresh tokens rotate: Queuezen refreshes them in the background."],
+    tips: ["October 2026 pricing: $0.015 per post, $0.20 per post containing a URL. Plans limit X posts per month (Admin → Plans).", "Access tokens last 2 hours and refresh tokens rotate: Growth Hub refreshes them in the background."],
   },
   linkedin: {
     fields: [
@@ -167,7 +167,7 @@ export const SETUP_GUIDES: Partial<Record<Platform, SetupGuide>> = {
 /** Networks connected without a developer app: what users need instead. */
 export const NO_APP_NOTES: Partial<Record<Platform, string>> = {
   bluesky: "Users connect with their handle and an app password (Bluesky → Settings → Privacy and security → App passwords). No developer app or review.",
-  mastodon: "Users enter their server (e.g. mastodon.social); Queuezen registers an app on that server automatically the first time. No developer app or review.",
+  mastodon: "Users enter their server (e.g. mastodon.social); Growth Hub registers an app on that server automatically the first time. No developer app or review.",
   telegram: "Users create a bot with @BotFather, add it to their channel as an administrator, then paste the bot token and the channel name. No review.",
   discord: "Users paste a webhook URL from Channel settings → Integrations → Webhooks. No developer app or review.",
 };

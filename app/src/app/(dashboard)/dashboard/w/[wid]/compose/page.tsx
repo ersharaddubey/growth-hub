@@ -5,6 +5,7 @@ import { DashHeader } from "@/components/dashboard/ui";
 import { Alert } from "@/components/ui/alert";
 import { ButtonLink } from "@/components/ui/button";
 import { aiAvailable } from "@/lib/ai";
+import { getChannelGroups } from "@/lib/channel-groups";
 import { getWorkspaceChannels } from "@/lib/channels";
 import { isDemoMode } from "@/lib/config";
 import { getDb } from "@/lib/db";
@@ -25,7 +26,7 @@ export async function generateMetadata(): Promise<Metadata> {
 /** Labels used in the workspace's recent posts (suggestions). */
 async function knownLabels(workspaceId: number): Promise<string[]> {
   const db = await getDb();
-  const rows = await db.selectFrom("posts").select("labels").where("workspace_id", "=", workspaceId).where("labels", "!=", "[]").orderBy("updated_at", "desc").limit(300).execute();
+  const rows = await db.posts.find({ workspace_id: workspaceId, labels: { $ne: "[]" } }).sort({ updated_at: -1 }).limit(300).project<{ labels: string }>({ labels: 1 }).toArray();
   return [...new Set(rows.flatMap((r) => parseJsonList(r.labels)))].slice(0, 100);
 }
 
@@ -42,6 +43,7 @@ export default async function ComposePage({ params, searchParams }: { params: Pr
     pausedChannels(workspace.id),
     aiAvailable(),
   ]);
+  const groups = await getChannelGroups(workspace.id);
   const base = `/dashboard/w/${workspace.id}`;
   const post = query.post ? await getPost(workspace.id, Number(query.post)) : undefined;
   const tz = workspace.timezone;
@@ -128,6 +130,7 @@ export default async function ComposePage({ params, searchParams }: { params: Pr
           defaults: c.settings.defaults,
           utm: c.settings.utm,
         }))}
+        groups={groups}
         initial={initial}
         initialMedia={media}
         canPublish={canPublish}

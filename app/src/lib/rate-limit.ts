@@ -11,8 +11,8 @@ interface Bucket {
   resetAt: number;
 }
 
-const globalForLimiter = globalThis as unknown as { __queuezenRate?: Map<string, Bucket> };
-const buckets = (globalForLimiter.__queuezenRate ??= new Map());
+const globalForLimiter = globalThis as unknown as { __growthHubRate?: Map<string, Bucket> };
+const buckets = (globalForLimiter.__growthHubRate ??= new Map());
 
 export function rateLimit(key: string, limit: number, windowMs: number): boolean {
   const nowMs = Date.now();

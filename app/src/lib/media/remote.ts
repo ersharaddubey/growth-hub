@@ -27,7 +27,7 @@ export async function downloadPublicFile(input: string, maxBytes: number, { maxR
       res = await undiciFetch(url, {
         redirect: "manual",
         dispatcher: agent,
-        headers: { "User-Agent": "Queuezen/1.0 (+media import)", Accept: "image/*,video/*;q=0.9,*/*;q=0.5" },
+        headers: { "User-Agent": "GrowthHub/1.0 (+media import)", Accept: "image/*,video/*;q=0.9,*/*;q=0.5" },
         signal: AbortSignal.timeout(Math.max(1_000, deadline - Date.now())),
       });
     } catch (e) {

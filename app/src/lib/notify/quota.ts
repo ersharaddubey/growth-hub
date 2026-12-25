@@ -65,6 +65,6 @@ export async function checkQuotaAlerts(userId: number, kind: QuotaKind, used: nu
     payload.url = absoluteUrl(await getSettings(), "/account");
     await notifyOwner(userId, payload);
   } catch (error) {
-    console.error("[queuezen] quota notification failed:", error);
+    console.error("[growth-hub] quota notification failed:", error);
   }
 }

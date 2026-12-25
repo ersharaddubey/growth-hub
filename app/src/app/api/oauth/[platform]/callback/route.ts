@@ -53,7 +53,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     return done(channelsPath(workspace.id, savedQuery(platform, result)));
   } catch (error) {
     const f = connectFailure(error);
-    console.error(`[queuezen] ${platform} connect failed:`, f.message ?? f.code);
+    console.error(`[growth-hub] ${platform} connect failed:`, f.message ?? f.code);
     return done(channelsPath(workspace.id, errorQuery(f.code, f.message)));
   }
 }

@@ -18,7 +18,7 @@ import type {
   WorkspaceDoc,
   WorkspaceMemberDoc,
   WorkspaceInviteDoc,
-  ChannelDoc,
+  ChannelDoc, ChannelGroupDoc,
   PostDoc,
   PostTargetDoc,
   MediaFolderDoc,
@@ -60,6 +60,7 @@ export interface Collections {
   workspace_members: Collection<WorkspaceMemberDoc>;
   workspace_invites: Collection<WorkspaceInviteDoc>;
   channels: Collection<ChannelDoc>;
+  channel_groups: Collection<ChannelGroupDoc>;
   posts: Collection<PostDoc>;
   post_targets: Collection<PostTargetDoc>;
   media_folders: Collection<MediaFolderDoc>;
@@ -91,10 +92,11 @@ interface DbState {
 }
 
 const globalForDb = globalThis as unknown as {
-  __queuezenMongo?: DbState;
-  __queuezenMongoInit?: Promise<DbState>;
+  __growthHubMongo?: DbState;
+  __growthHubMongoInit?: Promise<DbState>;
 };
 
+// "queuezen" stays as the fallback database name: changing it would hide the data of existing installs.
 function dbNameFromUri(uri: string, override?: string): string {
   if (override) return override;
   try {
@@ -124,6 +126,7 @@ function bindCollections(db: Db): Collections {
     workspace_members: col<WorkspaceMemberDoc>("workspace_members"),
     workspace_invites: col<WorkspaceInviteDoc>("workspace_invites"),
     channels: col<ChannelDoc>("channels"),
+    channel_groups: col<ChannelGroupDoc>("channel_groups"),
     posts: col<PostDoc>("posts"),
     post_targets: col<PostTargetDoc>("post_targets"),
     media_folders: col<MediaFolderDoc>("media_folders"),
@@ -171,11 +174,11 @@ export async function nextId(collections: Collections, name: string): Promise<nu
 }
 
 export async function getDb(): Promise<Collections> {
-  let state = globalForDb.__queuezenMongo;
+  let state = globalForDb.__growthHubMongo;
   if (!state) {
     const config = readConfig();
-    if (!config) throw new Error("Queuezen is not installed. Open /install to finish setup.");
-    globalForDb.__queuezenMongoInit ??= connectMongo(config.db)
+    if (!config) throw new Error("Growth Hub is not installed. Open /install to finish setup.");
+    globalForDb.__growthHubMongoInit ??= connectMongo(config.db)
       .then(({ client, db }) => {
         const created: DbState = {
           client,
@@ -183,13 +186,13 @@ export async function getDb(): Promise<Collections> {
           collections: bindCollections(db),
           ready: null,
         };
-        globalForDb.__queuezenMongo = created;
+        globalForDb.__growthHubMongo = created;
         return created;
       })
       .finally(() => {
-        globalForDb.__queuezenMongoInit = undefined;
+        globalForDb.__growthHubMongoInit = undefined;
       });
-    state = await globalForDb.__queuezenMongoInit;
+    state = await globalForDb.__growthHubMongoInit;
   }
   if (!state.ready) {
     state.ready = ensureIndexes(state.collections)
@@ -209,12 +212,12 @@ export function isBuildPhase(): boolean {
 }
 
 export function dbDriver(): "mongodb" | null {
-  return globalForDb.__queuezenMongo ? "mongodb" : readConfig()?.db.driver ?? null;
+  return globalForDb.__growthHubMongo ? "mongodb" : readConfig()?.db.driver ?? null;
 }
 
 export async function resetDb(): Promise<void> {
-  const state = globalForDb.__queuezenMongo;
-  globalForDb.__queuezenMongo = undefined;
+  const state = globalForDb.__growthHubMongo;
+  globalForDb.__growthHubMongo = undefined;
   await state?.client.close().catch(() => undefined);
 }
 

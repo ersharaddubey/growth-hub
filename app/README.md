@@ -82,7 +82,7 @@ Something must start ticks:
 | Worker | `CRON_SECRET=… npm run worker` (calls the cron URL every 15 s) | VPS / Docker. `WORKER_URL` (default `SITE_URL`, else `http://localhost:$PORT`), `WORKER_INTERVAL_SEC` (default 15, min 5). |
 | Lazy mode | On by default (Admin → Settings → Scheduler) | Only while there is activity. Not for production. |
 
-- **PM2:** `ecosystem.config.cjs` starts the app (`queuezen`) and the worker (`queuezen-worker`).
+- **PM2:** `ecosystem.config.cjs` starts the app (`growth-hub`) and the worker (`growth-hub-worker`).
   Export `CRON_SECRET` before `pm2 start ecosystem.config.cjs` (both processes read it).
 - **Docker:** `docker-compose.yml` runs `app`, `worker` and MySQL 8.4; it refuses to start without
   `CRON_SECRET` in a `.env` file next to it.
@@ -230,5 +230,5 @@ code reads: database (`DATABASE_URL` or `DB_*`), `APP_INSTALLED`, `ADMIN_*`, `SI
 
 Testing / single-company only, never on a public platform: `ALLOW_PRIVATE_WEBHOOKS`,
 `ALLOW_PRIVATE_FEEDS` (private addresses for webhooks / RSS feeds), `QZ_TEST_DRIVER` (deterministic
-test driver for every network), `QZ_TEST_METRICS` (fake analytics), `QUEUEZEN_TEST_API_OVERRIDES`
+test driver for every network), `QZ_TEST_METRICS` (fake analytics), `GROWTHHUB_TEST_API_OVERRIDES`
 (send API prefixes to mock servers), `AI_ANTHROPIC_BASE_URL` (mock Anthropic API), `NEXT_DIST_DIR`.

@@ -167,7 +167,7 @@ export default async function SystemPage() {
                 <p className="font-medium">VPS / Docker worker (every 15 seconds)</p>
                 <p className="mt-1 text-muted">
                   Run <code className="font-mono text-xs">CRON_SECRET=… npm run worker</code> next to the app, or use the
-                  <code className="font-mono text-xs"> queuezen-worker</code> process in <code className="font-mono text-xs">ecosystem.config.cjs</code> /
+                  <code className="font-mono text-xs"> growth-hub-worker</code> process in <code className="font-mono text-xs">ecosystem.config.cjs</code> /
                   the <code className="font-mono text-xs">worker</code> service in <code className="font-mono text-xs">docker-compose.yml</code>.
                 </p>
               </div>

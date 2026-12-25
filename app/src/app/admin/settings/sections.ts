@@ -103,7 +103,7 @@ export const SETTING_SECTIONS: SettingSection[] = [
         group: "Scheduler",
         hint: "Publishing scheduled posts, token refresh, RSS feeds and analytics run in the background. When no cron job or worker has run them for a minute, the next visit runs them. Posts only go out on time when something runs the jobs every minute: set up the cron URL or the worker (Admin → System) for production.",
       },
-      { key: "branding_text", label: "Branding text", type: "text", group: "Branding", hint: "Shown at the bottom of client approval links and notification emails, e.g. \"Powered by Queuezen\". Plans with \"Remove branding\" hide it." },
+      { key: "branding_text", label: "Branding text", type: "text", group: "Branding", hint: "Shown at the bottom of client approval links and notification emails, e.g. \"Powered by Growth Hub\". Plans with \"Remove branding\" hide it." },
       { key: "branding_url", label: "Branding link", type: "url", group: "Branding", hint: "Where the branding link goes. Leave empty to use your site URL." },
     ],
   },

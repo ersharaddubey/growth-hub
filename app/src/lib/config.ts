@@ -9,7 +9,7 @@ import path from "node:path";
 
 export type DbConfig = {
   driver: "mongodb";
-  /** Full MongoDB connection URI, e.g. mongodb://user:pass@host:27017/queuezen */
+  /** Full MongoDB connection URI, e.g. mongodb://user:pass@host:27017/growth-hub */
   uri: string;
   /** Database name (optional override if not in the URI path). */
   database?: string;

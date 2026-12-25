@@ -15,11 +15,11 @@ const THROTTLE_MS = 15_000;
 const STALE_MS = 60_000;
 const BUDGET_MS = 8_000;
 
-const globalForLazy = globalThis as unknown as { __queuezenLazy?: { lastAttempt: number; running: boolean } };
+const globalForLazy = globalThis as unknown as { __growthHubLazy?: { lastAttempt: number; running: boolean } };
 
 export function maybeLazyTick(): void {
   try {
-    const state = (globalForLazy.__queuezenLazy ??= { lastAttempt: 0, running: false });
+    const state = (globalForLazy.__growthHubLazy ??= { lastAttempt: 0, running: false });
     if (state.running || Date.now() - state.lastAttempt < THROTTLE_MS) return;
     if (!isInstalled()) return;
     state.lastAttempt = Date.now();
@@ -34,7 +34,7 @@ export function maybeLazyTick(): void {
         if (last && Date.now() - Date.parse(last) < STALE_MS) return;
         await runTick({ budgetMs: BUDGET_MS, source: "lazy" });
       } catch (error) {
-        console.error("[queuezen] lazy scheduler tick failed:", error);
+        console.error("[growth-hub] lazy scheduler tick failed:", error);
       } finally {
         state.running = false;
       }

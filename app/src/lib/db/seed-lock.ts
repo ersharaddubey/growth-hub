@@ -35,7 +35,7 @@ export async function acquireSeedLock(db: Kysely<Database>, key: string): Promis
     if (Number.isFinite(started) && Date.now() - started < STALE_MS) return null;
     const res = await db.updateTable("settings").set({ value: token }).where("key", "=", key).where("value", "=", value).executeTakeFirst();
     if (Number(res.numUpdatedRows) !== 1) return null;
-    console.warn(`[queuezen] took over a stale ${key} lock (${value})`);
+    console.warn(`[growth-hub] took over a stale ${key} lock (${value})`);
     return { key, token };
   }
   return null;

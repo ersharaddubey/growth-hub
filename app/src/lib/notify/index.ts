@@ -120,7 +120,7 @@ export async function notifyWorkspace(workspaceId: number, payload: NotifyPayloa
     );
     return { sent, failed: results.length - sent };
   } catch (error) {
-    console.error("[queuezen] notification delivery failed:", error);
+    console.error("[growth-hub] notification delivery failed:", error);
     return { sent: 0, failed: 0 };
   }
 }
@@ -163,7 +163,7 @@ export async function notifyOwner(userId: number, payload: NotifyPayload): Promi
     if (!covered) jobs.push(withTimeout(sendEmail({ to: user.email }, payload, ctx), ctx.timeoutMs + 500).then((r) => r.ok));
     return (await Promise.all(jobs)).filter(Boolean).length;
   } catch (error) {
-    console.error("[queuezen] account notification failed:", error);
+    console.error("[growth-hub] account notification failed:", error);
     return 0;
   }
 }

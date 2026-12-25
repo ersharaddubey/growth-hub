@@ -72,7 +72,7 @@ export async function testStorageAction(): Promise<StorageTestResult | { error: 
     return { driver: cfg.driver, steps, ok: false };
   }
   const png = testPng();
-  const key = `qz-test/queuezen-test-${crypto.randomBytes(4).toString("hex")}.png`;
+  const key = `qz-test/growth-hub-test-${crypto.randomBytes(4).toString("hex")}.png`;
   try {
     await adapter.put(key, png, "image/png");
     add("Upload from the server", true, `${png.length} bytes written to ${key}.`);
@@ -98,7 +98,7 @@ export async function testStorageAction(): Promise<StorageTestResult | { error: 
   }
   // The path browsers use: a presigned PUT (S3) or a client token (Blob).
   if (adapter.driver !== "local") {
-    const key2 = `qz-test/queuezen-browser-${crypto.randomBytes(4).toString("hex")}.png`;
+    const key2 = `qz-test/growth-hub-browser-${crypto.randomBytes(4).toString("hex")}.png`;
     try {
       const target = await adapter.uploadTarget(key2, "image/png", png.length, "");
       const res = await fetch(target.url, { method: target.method, headers: target.headers, body: Buffer.from(png), signal: AbortSignal.timeout(30_000) });

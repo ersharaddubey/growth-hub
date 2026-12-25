@@ -296,7 +296,7 @@ async function emailPeople(userIds: number[], payload: NotifyPayload): Promise<n
       await sendMail({ to: u.email, subject, text });
       sent += 1;
     } catch (error) {
-      console.error("[queuezen] approval email failed:", error instanceof Error ? error.message : error);
+      console.error("[growth-hub] approval email failed:", error instanceof Error ? error.message : error);
     }
   }
   return sent;
@@ -323,7 +323,7 @@ export async function notifyApprovalRequested(workspace: Pick<WorkspaceRecord, "
     const approvers = (await getApproverIds(workspace.id)).filter((id) => id !== by.userId);
     await emailPeople(approvers, payload);
   } catch (error) {
-    console.error("[queuezen] approval request notification failed:", error);
+    console.error("[growth-hub] approval request notification failed:", error);
   }
 }
 
@@ -343,7 +343,7 @@ export async function notifyApprovalDecided(
     await notifyWorkspace(workspace.id, payload, { postId: post.id });
     if (post.authorId && post.authorId !== by.userId) await emailPeople([post.authorId], payload);
   } catch (error) {
-    console.error("[queuezen] approval decision notification failed:", error);
+    console.error("[growth-hub] approval decision notification failed:", error);
   }
 }
 

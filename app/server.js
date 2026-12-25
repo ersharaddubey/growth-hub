@@ -22,10 +22,10 @@ app
   .prepare()
   .then(() => {
     createServer((req, res) => handle(req, res)).listen(port, hostname, () => {
-      console.log(`> Queuezen is running on http://${hostname === "0.0.0.0" ? "localhost" : hostname}:${port}`);
+      console.log(`> Growth Hub is running on http://${hostname === "0.0.0.0" ? "localhost" : hostname}:${port}`);
     });
   })
   .catch((error) => {
-    console.error("> Queuezen failed to start:", error);
+    console.error("> Growth Hub failed to start:", error);
     process.exit(1);
   });

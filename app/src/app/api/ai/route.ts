@@ -63,7 +63,7 @@ export async function POST(request: NextRequest) {
       const status = error.code === "input" ? 422 : error.code === "not_configured" ? 503 : error.code === "rate_limit" ? 429 : 502;
       return json(status, { error: error.message, code: error.code });
     }
-    console.error("[queuezen] AI request failed:", error);
+    console.error("[growth-hub] AI request failed:", error);
     return json(500, { error: "The AI request failed." });
   }
 }

@@ -22,7 +22,7 @@ function mediaError(error: unknown): Response {
     const status = error.code === "quota" ? 403 : error.code === "storage" ? 503 : error.code === "not_found" ? 404 : 422;
     return Response.json({ error: error.message, code: error.code, ...error.params }, { status, headers: { "Cache-Control": "no-store" } });
   }
-  console.error("[queuezen] API media error:", error);
+  console.error("[growth-hub] API media error:", error);
   return apiError(500, "The media request failed.");
 }
 

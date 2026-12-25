@@ -23,6 +23,14 @@ const SAMPLE = [
   '"Draft idea: behind the scenes video",instagram,,,,,,ideas',
 ].join("\n");
 
+const HEADER = SAMPLE.split("\n")[0];
+/** Ready-made starting points; replace "all" with a channel group name to target a group. */
+const TEMPLATES = [
+  { key: "dash.csv.tpl.links", file: "links", rows: ['"New on the blog","all",,yes,,https://example.com/post,"#blog #tips",blog'] },
+  { key: "dash.csv.tpl.media", file: "media", rows: ['"Behind the scenes","all",,yes,https://example.com/photo.jpg,,"#behindthescenes",media'] },
+] as const;
+const csvHref = (csv: string) => `data:text/csv;charset=utf-8,${encodeURIComponent(csv)}`;
+
 export function CsvImport({ workspaceId, locale }: { workspaceId: number; locale: string }) {
   const t = useT();
   const [csv, setCsv] = useState("");
@@ -75,10 +83,17 @@ export function CsvImport({ workspaceId, locale }: { workspaceId: number; locale
             />
           </label>
           {fileName ? <bdi className="text-sm text-muted">{fileName}</bdi> : null}
-          <a href={`data:text/csv;charset=utf-8,${encodeURIComponent(SAMPLE)}`} download="queuezen-sample.csv" className="ms-auto inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline">
+          <a href={`data:text/csv;charset=utf-8,${encodeURIComponent(SAMPLE)}`} download="growth-hub-sample.csv" className="ms-auto inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline">
             <Download className="size-4" aria-hidden />
             {t("dash.csv.sample")}
           </a>
+        </div>
+        <div className="mt-3 flex flex-wrap gap-3 text-sm">
+          {TEMPLATES.map((tpl) => (
+            <a key={tpl.file} href={csvHref([HEADER, ...tpl.rows].join("\n"))} download={`growth-hub-${tpl.file}.csv`} className="text-primary hover:underline">
+              {t(tpl.key)}
+            </a>
+          ))}
         </div>
         <Textarea
           value={csv}

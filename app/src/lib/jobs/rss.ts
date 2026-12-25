@@ -21,7 +21,7 @@ export const rssJob: Job = {
         const result = await processFeed(feed);
         created += result.created;
       } catch (error) {
-        console.error(`[queuezen] rss feed ${feed.id} failed:`, error);
+        console.error(`[growth-hub] rss feed ${feed.id} failed:`, error);
       }
     }
     return created;

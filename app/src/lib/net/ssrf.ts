@@ -168,7 +168,7 @@ export function guardedLookup(
     const family = forcedFamily();
     const list = family ? resolved.filter((a) => a.family === family) : resolved;
     if (!list.length) {
-      return callback(Object.assign(new Error(`${hostname} has no IPv${family} address (QUEUEZEN_IP_FAMILY=${family})`), { code: "ENOTFOUND", hostname }), []);
+      return callback(Object.assign(new Error(`${hostname} has no IPv${family} address (GROWTHHUB_IP_FAMILY=${family})`), { code: "ENOTFOUND", hostname }), []);
     }
     if (options.all) return callback(null, list);
     // A single address: prefer IPv4, which works on every host (many containers have no IPv6 route).
@@ -178,12 +178,12 @@ export function guardedLookup(
 }
 
 /**
- * QUEUEZEN_IP_FAMILY=4 (or 6) makes outgoing connections use only that address family. Set it to 4
+ * GROWTHHUB_IP_FAMILY=4 (or 6) makes outgoing connections use only that address family. Set it to 4
  * on servers whose IPv6 is missing or broken: connections to IPv6 addresses then fail with
  * ETIMEDOUT / ENETUNREACH ("fetch failed") even though IPv4 works.
  */
 function forcedFamily(): 4 | 6 | 0 {
-  const v = process.env.QUEUEZEN_IP_FAMILY?.trim();
+  const v = (process.env.GROWTHHUB_IP_FAMILY ?? process.env.QUEUEZEN_IP_FAMILY)?.trim();
   return v === "4" ? 4 : v === "6" ? 6 : 0;
 }
 
@@ -207,7 +207,7 @@ export interface Hop {
   timeMs: number;
 }
 
-const USER_AGENT = "Queuezen/1.0 (+alerts)";
+const USER_AGENT = "GrowthHub/1.0 (+alerts)";
 
 async function readLimited(res: Awaited<ReturnType<typeof undiciFetch>>, maxBytes: number) {
   const chunks: Uint8Array[] = [];
@@ -306,7 +306,7 @@ export async function postJson(
       method: "POST",
       redirect: "manual",
       dispatcher: allowPrivate ? openAgent : agent,
-      headers: { "User-Agent": "Queuezen-Webhook/1.0", "Content-Type": "application/json", ...headers },
+      headers: { "User-Agent": "GrowthHub-Webhook/1.0", "Content-Type": "application/json", ...headers },
       body,
       signal: AbortSignal.timeout(timeoutMs),
     });

@@ -143,7 +143,7 @@ function testDriver(platform: Platform): PlatformDriver {
 const drivers = new Map<Platform, SocialDriver>();
 
 export function installTestDriver(): void {
-  console.warn("[queuezen] QZ_TEST_DRIVER=1: every platform uses the deterministic TEST driver. Never enable this on a real site.");
+  console.warn("[growth-hub] QZ_TEST_DRIVER=1: every platform uses the deterministic TEST driver. Never enable this on a real site.");
   setDriverOverride((platform) => {
     let d = drivers.get(platform);
     if (!d) {

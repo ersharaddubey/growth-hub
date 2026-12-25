@@ -2,7 +2,7 @@
  * Display helpers shared by server and client components (dashboard, previews, emails): platform
  * names, colours and icons, status tones, limits and money. Dependency-free.
  *
- * Platform icons are simple original glyphs drawn for Queuezen (24 × 24, stroke 2, round caps):
+ * Platform icons are simple original glyphs drawn for Growth Hub (24 × 24, stroke 2, round caps):
  * generic shapes or letter marks, not the networks' trademarked logos. Render them with
  * <PlatformIcon> (src/components/social/platform-icon.tsx) or platformIconSvg() in emails.
  */

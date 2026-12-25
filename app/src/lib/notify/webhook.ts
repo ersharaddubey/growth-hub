@@ -29,17 +29,21 @@ export function signBody(body: string, secret: string): string {
 
 /**
  * Generic webhook: the NotifyPayload as JSON. Headers:
- *   X-Queuezen-Event:     the event (post_failed, approval_requested, …)
- *   X-Queuezen-Delivery:  a unique id per delivery
- *   X-Queuezen-Signature: sha256=<hex HMAC-SHA256(raw body, secret)> (when the channel has a secret)
+ *   X-GrowthHub-Event:     the event (post_failed, approval_requested, …)
+ *   X-GrowthHub-Delivery:  a unique id per delivery
+ *   X-GrowthHub-Signature: sha256=<hex HMAC-SHA256(raw body, secret)> (when the channel has a secret)
  */
 export async function sendWebhook(config: NotifyConfigByType["webhook"], payload: NotifyPayload, ctx: SendContext): Promise<SendResult> {
   if (!config.url) return { ok: false, error: "No webhook URL configured" };
   const body = JSON.stringify(payload);
   const headers: Record<string, string> = {
-    "X-Queuezen-Event": payload.event,
-    "X-Queuezen-Delivery": crypto.randomUUID(),
+    "X-GrowthHub-Event": payload.event,
+    "X-GrowthHub-Delivery": crypto.randomUUID(),
   };
-  if (config.secret) headers["X-Queuezen-Signature"] = signBody(body, config.secret);
+  if (config.secret) headers["X-GrowthHub-Signature"] = signBody(body, config.secret);
+  // Legacy names, so receivers set up before the rename keep working.
+  for (const [name, value] of Object.entries(headers)) {
+    if (name.startsWith("X-GrowthHub-")) headers[name.replace("X-GrowthHub-", "X-Queuezen-")] = value;
+  }
   return deliver(config.url, body, ctx, headers);
 }
