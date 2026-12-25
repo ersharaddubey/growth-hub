@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getDb } from "@/lib/db";
 import { countOwnerChannels } from "@/lib/channels";
-import { getAllPlans, getEntitlements, xLimit } from "@/lib/plans";
+import { getEntitlements, xLimit } from "@/lib/plans";
 import { getUsage } from "@/lib/usage";
 import { countSeats } from "@/lib/workspaces";
 import { formatDate } from "@/lib/utils";
@@ -19,9 +19,8 @@ export default async function EditUserPage({ params, searchParams }: { params: P
   const db = await getDb();
   const user = await db.users.findOne({ id: Number(id) }, { projection: { _id: 0 } });
   if (!user) notFound();
-  const [me, plans, workspaces, channelsUsed, seats, usage, entitlements] = await Promise.all([
+  const [me, workspaces, channelsUsed, seats, usage, entitlements] = await Promise.all([
     getCurrentUser(),
-    getAllPlans(),
     db.workspace_members
       .aggregate<{ id: number; name: string; owner_id: number; is_personal: number; role: string }>([
         { $match: { user_id: user.id } },
@@ -65,19 +64,16 @@ export default async function EditUserPage({ params, searchParams }: { params: P
       {created ? <Alert tone="success" className="mb-4">User created.</Alert> : null}
       <UserForm
         isSelf={me?.id === user.id}
-        plans={plans.filter((p) => !p.is_free).map((p) => ({ id: p.id, name: p.name }))}
         user={{
           id: user.id,
           name: user.name,
           email: user.email,
           role: user.role,
           status: user.status,
-          planId: user.plan_id ?? 0,
-          planExpires: user.plan_expires_at ? user.plan_expires_at.slice(0, 10) : "",
         }}
       />
       <Card title="Workspaces and usage" className="mt-6 max-w-3xl">
-        <dl className="grid gap-4 text-sm sm:grid-cols-4">
+        <dl className="grid gap-4 text-sm sm:grid-cols-3">
           <div>
             <dt className="text-muted">Channels</dt>
             <dd className="mt-1 text-lg font-semibold tabular-nums">
@@ -102,13 +98,6 @@ export default async function EditUserPage({ params, searchParams }: { params: P
             <dt className="text-muted">Team seats</dt>
             <dd className="mt-1 text-lg font-semibold tabular-nums">
               {seats.toLocaleString("en-US")} <span className="text-sm font-normal text-muted">{limit(entitlements.maxMembers)}</span>
-            </dd>
-          </div>
-          <div>
-            <dt className="text-muted">Plan</dt>
-            <dd className="mt-1 text-lg font-semibold">{user.role === "admin" ? "Administrator" : (entitlements.plan?.name ?? "Free")}</dd>
-            <dd className="text-xs text-muted">
-              RSS: {entitlements.allowRss ? "yes" : "no"} · API: {entitlements.allowApi ? "yes" : "no"} · White label: {entitlements.allowWhiteLabel ? "yes" : "no"}
             </dd>
           </div>
         </dl>
