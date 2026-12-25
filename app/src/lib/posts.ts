@@ -3,8 +3,7 @@ import { getDb, nextId, now } from "./db";
 import type { PostRow, PostTargetRow } from "./db/types";
 import { getWorkspaceChannels, type ChannelRecord } from "./channels";
 import { getEntitlementsForUserId } from "./entitlements";
-import { checkQuotaAlerts } from "./notify/quota";
-import { getUsage, releasePosts, reservePosts, usageMonth } from "./usage";
+import { releasePosts, reservePosts, usageMonth } from "./usage";
 import type { WorkspaceRecord } from "./workspaces";
 import {
   aggregatePostStatus,
@@ -463,12 +462,6 @@ export async function savePost(input: SavePostInput): Promise<SavePostResult> {
   }
 
   if (refund.posts) await releasePosts(workspace.ownerId, refund, month);
-  if (entitlements) {
-    const usage = await getUsage(workspace.ownerId, month);
-    await checkQuotaAlerts(workspace.ownerId, "posts", usage.postsScheduled, entitlements.maxScheduledMonthly);
-    if (book.xPosts && entitlements.maxXPostsMonthly > 0)
-      await checkQuotaAlerts(workspace.ownerId, "x", usage.xPosts, entitlements.maxXPostsMonthly);
-  }
   return { ok: true, post: (await getPost(workspace.id, postId))! };
 }
 
