@@ -4,12 +4,10 @@ import { xLimit, type Entitlements } from "./entitlements";
 
 /**
  * Monthly usage per account (usage_monthly, UTC month), always booked on the workspace OWNER:
- * - posts_scheduled: publications scheduled this month (one post on 3 channels = 3), the plan's
- *   max_scheduled_monthly quota. Counted once per post target when it is first scheduled
+ * - posts_scheduled: publications scheduled this month (one post on 3 channels = 3), the monthly publication usage counter. Counted once per post target when it is first scheduled
  *   (post_targets.quota_month), given back if it is removed before publishing in the same month.
  * - x_posts: of which on X (max_x_posts_monthly).
- * Channels and members are limits on what exists, not on usage: see src/lib/channels.ts and
- * src/lib/workspaces.ts.
+ * Channel and member access is unrestricted in this private installation.
  *
  * Fully migrated to MongoDB native driver.
  */
