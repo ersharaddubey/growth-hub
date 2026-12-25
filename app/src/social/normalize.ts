@@ -534,7 +534,6 @@ export function validatePostForChannel(content: PostContent, media: MediaInfo[],
     }
   }
   if (platform === "tiktok" && !content.options.tiktok?.privacy) errors.push({ code: "tiktok_privacy", message: "Choose who can view the TikTok post.", field: "option:privacy" });
-  if (platform === "pinterest" && !content.options.pinterest?.boardId) errors.push({ code: "pinterest_board", message: "Choose a Pinterest board.", field: "option:board" });
 
   // Threads and first comment
   if (content.thread.length) {
