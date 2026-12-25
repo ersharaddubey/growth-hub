@@ -7,6 +7,8 @@ import type { SessionUser } from "./auth/session";
  * Plans and what they allow. Limits belong to an ACCOUNT: a workspace uses the plan of its
  * owner, and the counts (channels, scheduled posts, members) add up across all the workspaces
  * the owner owns, so creating more workspaces never raises a limit. See src/lib/workspaces.ts.
+ *
+ * Fully migrated to MongoDB native driver.
  */
 export interface Entitlements {
   plan: Plan | null;
@@ -65,29 +67,45 @@ const ADMIN_LIMITS: Limits = {
 
 export async function getActivePlans(): Promise<Plan[]> {
   const db = await getDb();
-  return db.selectFrom("plans").selectAll().where("is_active", "=", 1).orderBy("sort_order").orderBy("id").execute();
+  return db.plans.find({ is_active: 1 }).sort({ sort_order: 1, id: 1 }).toArray() as Promise<Plan[]>;
 }
 
 export async function getAllPlans(): Promise<Plan[]> {
   const db = await getDb();
-  return db.selectFrom("plans").selectAll().orderBy("sort_order").orderBy("id").execute();
+  return db.plans.find({}).sort({ sort_order: 1, id: 1 }).toArray() as Promise<Plan[]>;
 }
 
 export async function getPlan(id: number): Promise<Plan | undefined> {
   const db = await getDb();
-  return db.selectFrom("plans").selectAll().where("id", "=", id).executeTakeFirst();
+  const row = await db.plans.findOne({ id });
+  return (row as Plan) ?? undefined;
 }
 
 export async function getFreePlan(): Promise<Plan | undefined> {
   const db = await getDb();
-  return db.selectFrom("plans").selectAll().where("is_free", "=", 1).orderBy("id").executeTakeFirst();
+  const row = await db.plans.findOne({ is_free: 1 }, { sort: { id: 1 } });
+  return (row as Plan) ?? undefined;
 }
 
 export function hasActivePaidPlan(user: Pick<SessionUser, "plan_id" | "plan_expires_at"> | null): boolean {
   return Boolean(user?.plan_id && user.plan_expires_at && user.plan_expires_at > now());
 }
 
-export function limitsFromPlan(plan: Pick<Plan, "max_channels" | "max_scheduled_monthly" | "max_members" | "max_x_posts_monthly" | "allow_ai" | "allow_rss" | "allow_api" | "allow_white_label" | "remove_branding" | "max_ai_monthly">): Limits {
+export function limitsFromPlan(
+  plan: Pick<
+    Plan,
+    | "max_channels"
+    | "max_scheduled_monthly"
+    | "max_members"
+    | "max_x_posts_monthly"
+    | "allow_ai"
+    | "allow_rss"
+    | "allow_api"
+    | "allow_white_label"
+    | "remove_branding"
+    | "max_ai_monthly"
+  >,
+): Limits {
   return {
     maxChannels: plan.max_channels,
     maxScheduledMonthly: plan.max_scheduled_monthly,
@@ -143,6 +161,6 @@ export function planFeatures(plan: Pick<Plan, "features">): string[] {
 /** Entitlements of a user by id (e.g. the owner of a workspace in jobs and the REST API). */
 export async function getEntitlementsForUserId(userId: number): Promise<Entitlements> {
   const db = await getDb();
-  const user = await db.selectFrom("users").select(["role", "plan_id", "plan_expires_at"]).where("id", "=", userId).executeTakeFirst();
+  const user = await db.users.findOne({ id: userId }, { projection: { role: 1, plan_id: 1, plan_expires_at: 1 } });
   return getEntitlements(user ?? null);
 }
