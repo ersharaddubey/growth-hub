@@ -43,7 +43,7 @@ function dbFromEnv(): DbConfig | null {
   return {
     driver: "mongodb",
     uri,
-    database: process.env.DB_NAME || process.env.MONGODB_DB || undefined,
+    database: process.env.MONGODB_DB || undefined,
   };
 }
 
