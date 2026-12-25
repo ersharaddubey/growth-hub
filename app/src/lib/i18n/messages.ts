@@ -455,9 +455,9 @@ export const MESSAGES = {
 
   // Pricing
   "pricing.metaTitle": "Pricing",
-  "pricing.metaDescription": "Social media scheduler plans: start free with 3 channels, or upgrade for more channels and posts, team approvals, posting to X, the AI assistant, RSS and the REST API.",
+  "pricing.metaDescription": "Social media scheduler plans: start free with 3 channels, or upgrade for more channels and posts, team approvals, posting to X, RSS and the REST API.",
   "pricing.title": "Simple plans that grow with you",
-  "pricing.subtitle": "Start free with 3 channels. Upgrade for more channels and posts, team members with approvals, posting to X, the AI assistant, RSS auto-posting, the REST API and client approval links.",
+  "pricing.subtitle": "Start free with 3 channels. Upgrade for more channels and posts, team members with approvals, posting to X, RSS auto-posting, the REST API and client approval links.",
   "pricing.cancelled": "Checkout was cancelled. You have not been charged.",
   "pricing.failedTitle": "The payment could not be completed.",
   "pricing.failedText": "You have not been charged. Try again or choose a different payment method.",
@@ -609,7 +609,7 @@ export const MESSAGES = {
   "account.noExpiry": "No end date.",
   "account.adminPlan": "Administrator",
   "account.adminText": "Administrator account: every feature, no limits and no end date.",
-  "account.freeText": "Free plan. Upgrade for more channels and posts, team members, posting to X, the AI assistant and RSS.",
+  "account.freeText": "Free plan. Upgrade for more channels and posts, team members, posting to X and RSS."
   "account.noBranding": ", no branding on approval links",
   "account.extend": "Extend plan",
   "account.upgrade": "Upgrade",
@@ -1828,8 +1828,6 @@ export const MESSAGES = {
   "dash.analytics.noTopText": "Top posts appear once the networks report results.",
   // ── @anchor:analytics — analytics strings go above this line ──
 
-  // ── AI assistant (agent C) ──
-  // ── @anchor:ai — ai assistant strings go above this line ──
 } as const;
 
 export type MessageKey = keyof typeof MESSAGES;
