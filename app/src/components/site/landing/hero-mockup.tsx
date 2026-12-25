@@ -106,8 +106,6 @@ export function HeroMockup({ t, locale }: { t: Translator; locale: string }) {
                   <Smile className="size-3.5" />
                   <Hash className="size-3.5" />
                   <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-primary to-violet-500 px-2 py-0.5 text-[10px] font-semibold text-white rtl:bg-gradient-to-l">
-                    <Sparkles className="size-3" />
-                    {t("home.mock.ai")}
                   </span>
                 </span>
               </div>
