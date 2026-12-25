@@ -46,17 +46,13 @@ export function normalizeRecycleSettings(v: unknown): RecycleSettings {
 
 export async function getRecycleSettings(workspaceId: number): Promise<RecycleSettings> {
   const db = await getDb();
-  const row = await db.selectFrom("workspaces").select("recycle_settings").where("id", "=", workspaceId).executeTakeFirst();
+  const row = await db.workspaces.findOne({ id: workspaceId }, { projection: { _id: 0, recycle_settings: 1 } });
   return normalizeRecycleSettings(parseJson(row?.recycle_settings ?? null));
 }
 
 export async function saveRecycleSettings(workspaceId: number, settings: RecycleSettings): Promise<void> {
   const db = await getDb();
-  await db
-    .updateTable("workspaces")
-    .set({ recycle_settings: JSON.stringify(normalizeRecycleSettings(settings)), updated_at: now() })
-    .where("id", "=", workspaceId)
-    .execute();
+  await db.workspaces.updateOne({ id: workspaceId }, { $set: { recycle_settings: JSON.stringify(normalizeRecycleSettings(settings)), updated_at: now() } });
 }
 
 // ── Queue placement ──
@@ -123,7 +119,7 @@ async function lineageXTexts(original: PostRecord): Promise<string[]> {
   const texts: string[] = [];
   for (const t of original.targets) if (t.platform === "x") texts.push(mergeContent(original.content, t.override).text);
   const db = await getDb();
-  const copies = await db.selectFrom("posts").select("id").where("workspace_id", "=", original.workspaceId).where("source", "=", "recycle").where("source_ref", "=", String(original.id)).orderBy("id", "desc").limit(50).execute();
+  const copies = await db.posts.find({ workspace_id: original.workspaceId, source: "recycle", source_ref: String(original.id) }, { projection: { _id: 0, id: 1 } }).sort({ id: -1 }).limit(50).toArray();
   for (const c of copies) {
     const post = await getPost(original.workspaceId, c.id);
     if (!post) continue;
@@ -171,11 +167,7 @@ export async function recyclePost(workspace: WorkspaceRecord, original: PostReco
   });
   if (!result.ok) return { ok: false, reason: result.code };
   const db = await getDb();
-  await db
-    .updateTable("posts")
-    .set({ recycle_count: recycleNumber, last_recycled_at: now() })
-    .where("id", "=", original.id)
-    .execute();
+  await db.posts.updateOne({ id: original.id }, { $set: { recycle_count: recycleNumber, last_recycled_at: now() } });
   return { ok: true, postId: result.post.id, scheduledAt: slot };
 }
 
@@ -183,24 +175,24 @@ export async function recyclePost(workspace: WorkspaceRecord, original: PostReco
 export async function dueEvergreenPosts(workspaceId: number, settings: RecycleSettings, at = Date.now()): Promise<number[]> {
   const cutoff = new Date(at - settings.intervalDays * 86_400_000).toISOString();
   const db = await getDb();
-  let q = db
-    .selectFrom("posts")
-    .select(["id", "last_recycled_at", "published_at"])
-    .where("workspace_id", "=", workspaceId)
-    .where("is_evergreen", "=", 1)
-    .where("status", "in", ["published", "partially_failed"])
-    .where("published_at", "<=", cutoff)
-    .where((eb) => eb.or([eb("last_recycled_at", "is", null), eb("last_recycled_at", "<=", cutoff)]));
-  if (settings.maxRecycles > 0) q = q.where("recycle_count", "<", settings.maxRecycles);
-  const rows = await q.limit(500).execute();
+  const rows = await db.posts
+    .find(
+      {
+        workspace_id: workspaceId,
+        is_evergreen: 1,
+        status: { $in: ["published", "partially_failed"] },
+        published_at: { $lte: cutoff },
+        $or: [{ last_recycled_at: null }, { last_recycled_at: { $lte: cutoff } }],
+        ...(settings.maxRecycles > 0 ? { recycle_count: { $lt: settings.maxRecycles } } : {}),
+      },
+      { projection: { _id: 0, id: 1, last_recycled_at: 1, published_at: 1 } },
+    )
+    .limit(500)
+    .toArray();
   if (!rows.length) return [];
-  const waiting = await db
-    .selectFrom("posts")
-    .select("source_ref")
-    .where("workspace_id", "=", workspaceId)
-    .where("source", "=", "recycle")
-    .where("status", "not in", ["published", "partially_failed", "failed"])
-    .execute();
+  const waiting = await db.posts
+    .find({ workspace_id: workspaceId, source: "recycle", status: { $nin: ["published", "partially_failed", "failed"] } }, { projection: { _id: 0, source_ref: 1 } })
+    .toArray();
   const busy = new Set(waiting.map((w) => w.source_ref));
   const eligible = rows.filter((r) => !busy.has(String(r.id)));
   const order = (r: (typeof rows)[number]) => r.last_recycled_at ?? r.published_at ?? "";
@@ -241,9 +233,10 @@ export async function recyclingWorkspaces(limit = 200): Promise<Array<{ workspac
   if (!site.recycle_enabled) return [];
   const db = await getDb();
   const banned = await bannedOwnerWorkspaceIds();
-  let q = db.selectFrom("workspaces").selectAll().where("recycle_settings", "is not", null).where("recycle_settings", "like", '%"enabled":true%');
-  if (banned.length) q = q.where("id", "not in", banned);
-  const rows = await q.limit(limit).execute();
+  const rows = await db.workspaces
+    .find({ recycle_settings: { $regex: '"enabled":true' }, ...(banned.length ? { id: { $nin: banned } } : {}) }, { projection: { _id: 0 } })
+    .limit(limit)
+    .toArray();
   const out: Array<{ workspace: WorkspaceRecord; settings: RecycleSettings }> = [];
   for (const row of rows) {
     const settings = normalizeRecycleSettings(parseJson(row.recycle_settings));
@@ -257,14 +250,7 @@ export async function recyclingWorkspaces(limit = 200): Promise<Array<{ workspac
 /** Evergreen posts of a workspace with their recycling state (Automation → Recycling). */
 export async function getEvergreenPosts(workspaceId: number, limit = 100): Promise<Array<{ id: number; text: string; status: string; recycleCount: number; lastRecycledAt: string | null; publishedAt: string | null }>> {
   const db = await getDb();
-  const rows = await db
-    .selectFrom("posts")
-    .select(["id", "content", "status", "recycle_count", "last_recycled_at", "published_at"])
-    .where("workspace_id", "=", workspaceId)
-    .where("is_evergreen", "=", 1)
-    .orderBy("updated_at", "desc")
-    .limit(limit)
-    .execute();
+  const rows = await db.posts.find({ workspace_id: workspaceId, is_evergreen: 1 }, { projection: { _id: 0 } }).sort({ updated_at: -1 }).limit(limit).toArray();
   return rows.map((r) => {
     const content = parseJson(r.content) as { text?: unknown } | null;
     return { id: r.id, text: typeof content?.text === "string" ? content.text : "", status: r.status, recycleCount: r.recycle_count, lastRecycledAt: r.last_recycled_at, publishedAt: r.published_at };
@@ -274,16 +260,11 @@ export async function getEvergreenPosts(workspaceId: number, limit = 100): Promi
 /** Recently published posts that could be made evergreen (not recycled copies). */
 export async function getRecyclableCandidates(workspaceId: number, limit = 10): Promise<Array<{ id: number; text: string; publishedAt: string | null }>> {
   const db = await getDb();
-  const rows = await db
-    .selectFrom("posts")
-    .select(["id", "content", "published_at"])
-    .where("workspace_id", "=", workspaceId)
-    .where("is_evergreen", "=", 0)
-    .where("source", "!=", "recycle")
-    .where("status", "in", ["published", "partially_failed"])
-    .orderBy("published_at", "desc")
+  const rows = await db.posts
+    .find({ workspace_id: workspaceId, is_evergreen: 0, source: { $ne: "recycle" }, status: { $in: ["published", "partially_failed"] } }, { projection: { _id: 0 } })
+    .sort({ published_at: -1 })
     .limit(limit)
-    .execute();
+    .toArray();
   return rows.map((r) => {
     const content = parseJson(r.content) as { text?: unknown } | null;
     return { id: r.id, text: typeof content?.text === "string" ? content.text : "", publishedAt: r.published_at };

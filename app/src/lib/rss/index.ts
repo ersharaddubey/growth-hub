@@ -1,12 +1,11 @@
 import "server-only";
 import crypto from "node:crypto";
-import { sql } from "kysely";
 import net from "node:net";
 import { Agent, fetch as undiciFetch } from "undici";
 import { notifyApprovalRequested } from "../approvals";
 import { getWorkspaceChannels, type ChannelRecord } from "../channels";
 import { isDemoMode } from "../config";
-import { getDb, now } from "../db";
+import { getDb, now, nextId } from "../db";
 import type { RssFeedRow } from "../db/schema";
 import { guardedLookup, isPrivateAddress, parsePublicUrl, ToolInputError } from "../net/ssrf";
 import { buildNotifyPayload, notifyWorkspace, workspaceDashboardPath } from "../notify";
@@ -114,14 +113,14 @@ function toRecord(row: RssFeedRow): RssFeedRecord {
 
 export async function getFeeds(workspaceId: number): Promise<RssFeedRecord[]> {
   const db = await getDb();
-  const rows = await db.selectFrom("rss_feeds").selectAll().where("workspace_id", "=", workspaceId).orderBy("id").execute();
+  const rows = await db.rss_feeds.find({ workspace_id: workspaceId }, { projection: { _id: 0 } }).sort({ id: 1 }).toArray();
   return rows.map(toRecord);
 }
 
 export async function getFeed(workspaceId: number, id: number): Promise<RssFeedRecord | undefined> {
   if (!Number.isInteger(id) || id < 1) return undefined;
   const db = await getDb();
-  const row = await db.selectFrom("rss_feeds").selectAll().where("id", "=", id).where("workspace_id", "=", workspaceId).executeTakeFirst();
+  const row = await db.rss_feeds.findOne({ id, workspace_id: workspaceId }, { projection: { _id: 0 } });
   return row ? toRecord(row) : undefined;
 }
 
@@ -138,9 +137,9 @@ export interface FeedInput {
 export async function createFeed(workspaceId: number, input: FeedInput, createdBy: number): Promise<number> {
   const db = await getDb();
   const ts = now();
-  const res = await db
-    .insertInto("rss_feeds")
-    .values({
+  const id = await nextId(db, "rss_feeds");
+  await db.rss_feeds.insertOne({
+      id,
       workspace_id: workspaceId,
       url: input.url,
       title: input.title.slice(0, 255),
@@ -160,9 +159,8 @@ export async function createFeed(workspaceId: number, input: FeedInput, createdB
       created_by: createdBy,
       created_at: ts,
       updated_at: ts,
-    })
-    .executeTakeFirstOrThrow();
-  return Number(res.insertId);
+    });
+  return id;
 }
 
 export async function updateFeed(workspaceId: number, id: number, input: FeedInput): Promise<boolean> {
@@ -170,9 +168,9 @@ export async function updateFeed(workspaceId: number, id: number, input: FeedInp
   const existing = await getFeed(workspaceId, id);
   if (!existing) return false;
   const urlChanged = existing.url !== input.url;
-  await db
-    .updateTable("rss_feeds")
-    .set({
+  await db.rss_feeds.updateOne(
+    { id, workspace_id: workspaceId },
+    { $set: {
       url: input.url,
       title: input.title.slice(0, 255),
       channel_ids: JSON.stringify(input.channelIds),
@@ -183,39 +181,33 @@ export async function updateFeed(workspaceId: number, id: number, input: FeedInp
       // A new address starts over: no conditional headers, check now.
       ...(urlChanged ? { etag: null, last_modified: null, next_check_at: now(), last_error: null } : {}),
       updated_at: now(),
-    })
-    .where("id", "=", id)
-    .where("workspace_id", "=", workspaceId)
-    .execute();
+    } },
+  );
   return true;
 }
 
 export async function setFeedPaused(workspaceId: number, id: number, paused: boolean): Promise<boolean> {
   const db = await getDb();
-  const res = await db
-    .updateTable("rss_feeds")
-    .set({ status: paused ? "paused" : "active", ...(paused ? {} : { next_check_at: now(), last_error: null }), updated_at: now() })
-    .where("id", "=", id)
-    .where("workspace_id", "=", workspaceId)
-    .executeTakeFirst();
-  return Number(res.numUpdatedRows) > 0;
+  const res = await db.rss_feeds.updateOne(
+    { id, workspace_id: workspaceId },
+    { $set: { status: paused ? "paused" : "active", ...(paused ? {} : { next_check_at: now(), last_error: null }), updated_at: now() } },
+  );
+  return res.matchedCount > 0;
 }
 
 export async function deleteFeed(workspaceId: number, id: number): Promise<boolean> {
   const db = await getDb();
   const feed = await getFeed(workspaceId, id);
   if (!feed) return false;
-  await db.transaction().execute(async (trx) => {
-    await trx.deleteFrom("rss_items").where("feed_id", "=", id).execute();
-    await trx.deleteFrom("rss_feeds").where("id", "=", id).execute();
-  });
+  await db.rss_items.deleteMany({ feed_id: id });
+  await db.rss_feeds.deleteOne({ id });
   return true;
 }
 
 /** Recent items seen in a feed (newest first) with the post made from each. */
 export async function getFeedItems(feedId: number, limit = 20): Promise<Array<{ id: number; title: string | null; url: string | null; postId: number | null; publishedAt: string | null; createdAt: string }>> {
   const db = await getDb();
-  const rows = await db.selectFrom("rss_items").selectAll().where("feed_id", "=", feedId).orderBy("id", "desc").limit(limit).execute();
+  const rows = await db.rss_items.find({ feed_id: feedId }, { projection: { _id: 0 } }).sort({ id: -1 }).limit(limit).toArray();
   return rows.map((r) => ({ id: r.id, title: r.title, url: r.url, postId: r.post_id, publishedAt: r.published_at, createdAt: r.created_at }));
 }
 
@@ -431,7 +423,7 @@ async function createPostForItem(feed: RssFeedRecord, workspace: WorkspaceRecord
 
 async function markFeed(feedId: number, values: Partial<Pick<RssFeedRow, "status" | "last_checked_at" | "next_check_at" | "etag" | "last_modified" | "last_error" | "title">>): Promise<void> {
   const db = await getDb();
-  await db.updateTable("rss_feeds").set({ ...values, updated_at: now() }).where("id", "=", feedId).execute();
+  await db.rss_feeds.updateOne({ id: feedId }, { $set: { ...values, updated_at: now() } });
 }
 
 /** Checks one feed now: fetch, dedupe, create posts. Updates the feed's state; never throws. */
@@ -481,7 +473,7 @@ export async function processFeed(feed: RssFeedRecord): Promise<ProcessResult> {
   for (let i = 0; i < hashes.length; i += 200) {
     const part = hashes.slice(i, i + 200);
     if (!part.length) break;
-    const rows = await db.selectFrom("rss_items").select("guid_hash").where("feed_id", "=", feed.id).where("guid_hash", "in", part).execute();
+    const rows = await db.rss_items.find({ feed_id: feed.id, guid_hash: { $in: part } }, { projection: { _id: 0, guid_hash: 1 } }).toArray();
     for (const r of rows) known.add(r.guid_hash);
   }
   // New items, oldest first (feeds list newest first; undated items keep the feed's order).
@@ -497,11 +489,9 @@ export async function processFeed(feed: RssFeedRecord): Promise<ProcessResult> {
 
   const remember = async (x: (typeof fresh)[number], postId: number | null): Promise<number | null> => {
     try {
-      const res = await db
-        .insertInto("rss_items")
-        .values({ feed_id: feed.id, guid_hash: x.hash, guid: x.item.guid.slice(0, 1000), url: x.item.link.slice(0, 1000) || null, title: x.item.title.slice(0, 500) || null, published_at: x.item.publishedAt || null, post_id: postId, created_at: now() })
-        .executeTakeFirstOrThrow();
-      return Number(res.insertId);
+      const id = await nextId(db, "rss_items");
+      await db.rss_items.insertOne({ id, feed_id: feed.id, guid_hash: x.hash, guid: x.item.guid.slice(0, 1000), url: x.item.link.slice(0, 1000) || null, title: x.item.title.slice(0, 500) || null, published_at: x.item.publishedAt || null, post_id: postId, created_at: now() });
+      return id;
     } catch {
       return null; // Already recorded by a concurrent run (unique feed + guid hash).
     }
@@ -530,10 +520,10 @@ export async function processFeed(feed: RssFeedRecord): Promise<ProcessResult> {
       const outcome = await createPostForItem(feed, workspace, feedTitle, x.item, channels, itemId);
       if (outcome.ok) {
         created += 1;
-        await db.updateTable("rss_items").set({ post_id: outcome.postId }).where("id", "=", itemId).execute();
+        await db.rss_items.updateOne({ id: itemId }, { $set: { post_id: outcome.postId } });
       } else if (outcome.code === "quota") {
         // Plan limit reached: forget the item so it is tried again later.
-        await db.deleteFrom("rss_items").where("id", "=", itemId).execute();
+        await db.rss_items.deleteOne({ id: itemId });
         lastError = "The plan's monthly post limit is reached; new items wait until there is room.";
         leftover = true;
         break;
@@ -542,7 +532,7 @@ export async function processFeed(feed: RssFeedRecord): Promise<ProcessResult> {
       }
     }
   }
-  if (created) await db.updateTable("rss_feeds").set({ items_posted: sql`items_posted + ${created}` }).where("id", "=", feed.id).execute();
+  if (created) await db.rss_feeds.updateOne({ id: feed.id }, { $inc: { items_posted: created } });
   await markFeed(feed.id, {
     status: "active",
     last_checked_at: ts,
@@ -560,20 +550,17 @@ export async function processFeed(feed: RssFeedRecord): Promise<ProcessResult> {
 export async function dueFeeds(limit: number): Promise<RssFeedRecord[]> {
   const db = await getDb();
   const banned = await bannedOwnerWorkspaceIds();
-  let q = db.selectFrom("rss_feeds").selectAll().where("status", "in", ["active", "error"]).where("next_check_at", "<=", now());
-  if (banned.length) q = q.where("workspace_id", "not in", banned);
-  const rows = await q.orderBy("next_check_at").limit(limit).execute();
+  const rows = await db.rss_feeds
+    .find({ status: { $in: ["active", "error"] }, next_check_at: { $lte: now() }, ...(banned.length ? { workspace_id: { $nin: banned } } : {}) }, { projection: { _id: 0 } })
+    .sort({ next_check_at: 1 })
+    .limit(limit)
+    .toArray();
   return rows.map(toRecord);
 }
 
 /** Records the next check right away so concurrent ticks don't process the same feed twice. */
 export async function claimFeed(feed: RssFeedRecord, leaseMinutes = 5): Promise<boolean> {
   const db = await getDb();
-  const res = await db
-    .updateTable("rss_feeds")
-    .set({ next_check_at: new Date(Date.now() + leaseMinutes * 60_000).toISOString() })
-    .where("id", "=", feed.id)
-    .where("next_check_at", "=", feed.nextCheckAt)
-    .executeTakeFirst();
-  return Number(res.numUpdatedRows) === 1;
+  const res = await db.rss_feeds.updateOne({ id: feed.id, next_check_at: feed.nextCheckAt }, { $set: { next_check_at: new Date(Date.now() + leaseMinutes * 60_000).toISOString() } });
+  return res.modifiedCount === 1;
 }

@@ -73,15 +73,10 @@ export async function handlePaidInvoice(invoice: Stripe.Invoice): Promise<void> 
   if (!userId || !planId) return;
 
   const db = await getDb();
-  await db
-    .updateTable("users")
-    .set({
-      stripe_customer_id: typeof subscription.customer === "string" ? subscription.customer : subscription.customer.id,
-      stripe_subscription_id: subscription.id,
-      updated_at: now(),
-    })
-    .where("id", "=", userId)
-    .execute();
+  await db.users.updateOne(
+    { id: userId },
+    { $set: { stripe_customer_id: typeof subscription.customer === "string" ? subscription.customer : subscription.customer.id, stripe_subscription_id: subscription.id, updated_at: now() } },
+  );
 
   await recordPaidPayment({
     userId,

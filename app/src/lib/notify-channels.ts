@@ -1,5 +1,5 @@
 import "server-only";
-import { getDb, now } from "./db";
+import { getDb, nextId, now } from "./db";
 import type { NotifyChannelRow } from "./db/schema";
 import { isNotifyChannelType, normalizeNotifyConfig, normalizeNotifyEvents, parseJson } from "@/social/normalize";
 import type { NotifyChannelType, NotifyConfigByType, NotifyEvent } from "@/social/types";
@@ -40,29 +40,29 @@ const records = (rows: NotifyChannelRow[]) => rows.map(toNotifyChannelRecord).fi
 
 export async function getNotifyChannels(workspaceId: number): Promise<NotifyChannelRecord[]> {
   const db = await getDb();
-  return records(await db.selectFrom("notify_channels").selectAll().where("workspace_id", "=", workspaceId).orderBy("id").execute());
+  return records(await db.notify_channels.find({ workspace_id: workspaceId }, { projection: { _id: 0 } }).sort({ id: 1 }).toArray());
 }
 
 export async function getNotifyChannel(workspaceId: number, channelId: number): Promise<NotifyChannelRecord | undefined> {
   if (!Number.isInteger(channelId) || channelId < 1) return undefined;
   const db = await getDb();
-  const row = await db.selectFrom("notify_channels").selectAll().where("id", "=", channelId).where("workspace_id", "=", workspaceId).executeTakeFirst();
+  const row = await db.notify_channels.findOne({ id: channelId, workspace_id: workspaceId }, { projection: { _id: 0 } });
   return row ? (toNotifyChannelRecord(row) ?? undefined) : undefined;
 }
 
 /** Active channels of the workspace subscribed to `event`. */
 export async function getSubscribedChannels(workspaceId: number, event: NotifyEvent): Promise<NotifyChannelRecord[]> {
   const db = await getDb();
-  const rows = await db.selectFrom("notify_channels").selectAll().where("workspace_id", "=", workspaceId).where("is_active", "=", 1).orderBy("id").execute();
+  const rows = await db.notify_channels.find({ workspace_id: workspaceId, is_active: 1 }, { projection: { _id: 0 } }).sort({ id: 1 }).toArray();
   return records(rows).filter((c) => event === "test" || c.events.includes(event));
 }
 
 export async function createNotifyChannel<T extends NotifyChannelType>(workspaceId: number, createdBy: number | null, type: T, name: string, config: unknown, events?: unknown): Promise<number> {
   const db = await getDb();
   const ts = now();
-  const result = await db
-    .insertInto("notify_channels")
-    .values({
+  const id = await nextId(db, "notify_channels");
+  await db.notify_channels.insertOne({
+      id,
       workspace_id: workspaceId,
       created_by: createdBy,
       type,
@@ -72,39 +72,34 @@ export async function createNotifyChannel<T extends NotifyChannelType>(workspace
       is_active: 1,
       created_at: ts,
       updated_at: ts,
-    })
-    .executeTakeFirstOrThrow();
-  return Number(result.insertId);
+  });
+  return id;
 }
 
 export async function updateNotifyChannel(channel: Pick<NotifyChannelRecord, "id" | "type">, input: { name?: string; config?: unknown; events?: unknown; isActive?: boolean }): Promise<void> {
   const db = await getDb();
-  await db
-    .updateTable("notify_channels")
-    .set({
+  await db.notify_channels.updateOne(
+    { id: channel.id },
+    { $set: {
       ...(input.name !== undefined ? { name: input.name.trim().slice(0, 120) || channel.type } : {}),
       ...(input.config !== undefined ? { config: JSON.stringify(normalizeNotifyConfig(channel.type, input.config)) } : {}),
       ...(input.events !== undefined ? { events: JSON.stringify(normalizeNotifyEvents(input.events)) } : {}),
       ...(input.isActive !== undefined ? { is_active: input.isActive ? 1 : 0 } : {}),
       updated_at: now(),
-    })
-    .where("id", "=", channel.id)
-    .execute();
+    } },
+  );
 }
 
 export async function deleteNotifyChannel(channel: Pick<NotifyChannelRecord, "id">): Promise<void> {
   const db = await getDb();
-  await db.transaction().execute(async (trx) => {
-    await trx.updateTable("alert_log").set({ channel_id: null }).where("channel_id", "=", channel.id).execute();
-    await trx.deleteFrom("notify_channels").where("id", "=", channel.id).execute();
-  });
+  await db.alert_log.updateMany({ channel_id: channel.id }, { $set: { channel_id: null } });
+  await db.notify_channels.deleteOne({ id: channel.id });
 }
 
 export async function logNotification(entry: { workspaceId: number | null; postId?: number | null; channelId: number | null; event: string; ok: boolean; error?: string | null }): Promise<void> {
   const db = await getDb();
-  await db
-    .insertInto("alert_log")
-    .values({
+  await db.alert_log.insertOne({
+      id: await nextId(db, "alert_log"),
       workspace_id: entry.workspaceId,
       post_id: entry.postId ?? null,
       channel_id: entry.channelId,
@@ -112,6 +107,5 @@ export async function logNotification(entry: { workspaceId: number | null; postI
       ok: entry.ok ? 1 : 0,
       error: entry.error ? entry.error.slice(0, 500) : null,
       created_at: now(),
-    })
-    .execute();
+    });
 }

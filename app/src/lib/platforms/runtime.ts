@@ -1,8 +1,7 @@
 import "server-only";
 import crypto from "node:crypto";
-import { sql } from "kysely";
 import { Agent, fetch as undiciFetch } from "undici";
-import { getDb, now } from "@/lib/db";
+import { getDb, now, nextId } from "@/lib/db";
 import { isDemoMode } from "@/lib/config";
 import { decryptSecret, encryptSecret } from "@/lib/crypto";
 import { guardedLookup } from "@/lib/net/ssrf";
@@ -134,7 +133,7 @@ const sha = (v: string) => crypto.createHash("sha256").update(v).digest("hex");
 export const mastodonAppStore: NonNullable<PlatformContext["mastodonApps"]> = {
   async get(instance, redirectUri): Promise<MastodonAppRecord | null> {
     const db = await getDb();
-    const row = await db.selectFrom("mastodon_apps").selectAll().where("instance", "=", instance).where("redirect_hash", "=", sha(redirectUri)).executeTakeFirst();
+    const row = await db.mastodon_apps.findOne({ instance, redirect_hash: sha(redirectUri) });
     if (!row) return null;
     try {
       return { clientId: row.client_id, clientSecret: await decryptSecret(row.client_secret, MASTODON_PURPOSE) };
@@ -145,11 +144,8 @@ export const mastodonAppStore: NonNullable<PlatformContext["mastodonApps"]> = {
   async save(instance, redirectUri, app) {
     const db = await getDb();
     const hash = sha(redirectUri);
-    await db.deleteFrom("mastodon_apps").where("instance", "=", instance).where("redirect_hash", "=", hash).execute();
-    await db
-      .insertInto("mastodon_apps")
-      .values({ instance: instance.slice(0, 190), redirect_hash: hash, client_id: app.clientId.slice(0, 255), client_secret: await encryptSecret(app.clientSecret, MASTODON_PURPOSE), created_at: now() })
-      .execute();
+    await db.mastodon_apps.deleteMany({ instance, redirect_hash: hash });
+    await db.mastodon_apps.insertOne({ id: await nextId(db, "mastodon_apps"), instance: instance.slice(0, 190), redirect_hash: hash, client_id: app.clientId.slice(0, 255), client_secret: await encryptSecret(app.clientSecret, MASTODON_PURPOSE), created_at: now() });
   },
 };
 
@@ -213,26 +209,8 @@ export async function recordPlatformUsage(platform: Platform, usage: PublishUsag
   if (!Object.values(delta).some((v) => v > 0)) return;
   try {
     const db = await getDb();
-    const bump = () =>
-      db
-        .updateTable("platform_usage_daily")
-        .set({
-          posts: sql`posts + ${delta.posts}`,
-          uploads: sql`uploads + ${delta.uploads}`,
-          api_calls: sql`api_calls + ${delta.api_calls}`,
-          errors: sql`errors + ${delta.errors}`,
-          cost_micros: sql`cost_micros + ${delta.cost_micros}`,
-        })
-        .where("platform", "=", platform)
-        .where("day", "=", day)
-        .executeTakeFirst();
-    const res = await bump();
-    if (Number(res.numUpdatedRows) > 0) return;
-    try {
-      await db.insertInto("platform_usage_daily").values({ platform, day, ...delta }).execute();
-    } catch {
-      await bump();
-    }
+    // All five counters are in `delta`, so a new row gets every field through $inc.
+    await db.platform_usage_daily.updateOne({ platform, day }, { $inc: { ...delta } }, { upsert: true });
   } catch (error) {
     console.error("[growth-hub] platform usage not recorded:", error instanceof Error ? error.message : error);
   }
@@ -255,7 +233,7 @@ export async function getPlatformUsage(platform: Platform): Promise<PlatformUsag
   const day = today();
   const monthStart = `${day.slice(0, 7)}-01`;
   const from = new Date(Date.now() - 40 * 86_400_000).toISOString().slice(0, 10);
-  const rows = await db.selectFrom("platform_usage_daily").selectAll().where("platform", "=", platform).where("day", ">=", from < monthStart ? from : monthStart).orderBy("day").execute();
+  const rows = await db.platform_usage_daily.find({ platform, day: { $gte: from < monthStart ? from : monthStart } }, { projection: { _id: 0 } }).sort({ day: 1 }).toArray();
   const zero = () => ({ posts: 0, uploads: 0, apiCalls: 0, errors: 0, costMicros: 0 });
   const sum = zero();
   const t = zero();
@@ -290,10 +268,9 @@ const SESSION_TTL_MS = 20 * 60_000;
 export async function createConnectSession(input: { userId: number; workspaceId: number; platform: Platform; accounts: ConnectedAccount[] }): Promise<string> {
   const db = await getDb();
   const token = crypto.randomBytes(24).toString("base64url");
-  await db.deleteFrom("connect_sessions").where("expires_at", "<", new Date().toISOString()).execute();
-  await db
-    .insertInto("connect_sessions")
-    .values({
+  await db.connect_sessions.deleteMany({ expires_at: { $lt: new Date().toISOString() } });
+  await db.connect_sessions.insertOne({
+      id: await nextId(db, "connect_sessions"),
       token_hash: sha(token),
       user_id: input.userId,
       workspace_id: input.workspaceId,
@@ -301,15 +278,14 @@ export async function createConnectSession(input: { userId: number; workspaceId:
       payload: await encryptSecret(JSON.stringify(input.accounts), SESSION_PURPOSE),
       expires_at: new Date(Date.now() + SESSION_TTL_MS).toISOString(),
       created_at: now(),
-    })
-    .execute();
+    });
   return token;
 }
 
 export async function getConnectSession(token: string, userId: number, workspaceId: number): Promise<{ platform: Platform; accounts: ConnectedAccount[] } | null> {
   if (!/^[A-Za-z0-9_-]{20,64}$/.test(token)) return null;
   const db = await getDb();
-  const row = await db.selectFrom("connect_sessions").selectAll().where("token_hash", "=", sha(token)).executeTakeFirst();
+  const row = await db.connect_sessions.findOne({ token_hash: sha(token) });
   if (!row || row.user_id !== userId || row.workspace_id !== workspaceId || row.expires_at < new Date().toISOString()) return null;
   try {
     const accounts = JSON.parse(await decryptSecret(row.payload, SESSION_PURPOSE)) as ConnectedAccount[];
@@ -321,5 +297,5 @@ export async function getConnectSession(token: string, userId: number, workspace
 
 export async function deleteConnectSession(token: string): Promise<void> {
   const db = await getDb();
-  await db.deleteFrom("connect_sessions").where("token_hash", "=", sha(token)).execute();
+  await db.connect_sessions.deleteOne({ token_hash: sha(token) });
 }

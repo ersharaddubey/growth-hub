@@ -1,6 +1,6 @@
 import "server-only";
 import { getDriverChannel } from "@/lib/channels";
-import { getDb, now } from "@/lib/db";
+import { getDb, nextId, now } from "@/lib/db";
 import { bumpPlatformUsage, driverContext, driverFor, freshChannel } from "@/lib/engine/context";
 import { getSettings } from "@/lib/settings";
 import { bannedOwnerWorkspaceIds } from "@/lib/workspaces";
@@ -46,22 +46,27 @@ export async function dueMetricTargets(nowMs = Date.now(), days = 30, limit = MA
   const db = await getDb();
   const since = new Date(nowMs - days * 24 * HOUR).toISOString();
   const banned = await bannedOwnerWorkspaceIds();
-  let q = db
-    .selectFrom("post_targets as t")
-    .innerJoin("channels as c", "c.id", "t.channel_id")
-    .leftJoin("post_metrics as m", "m.target_id", "t.id")
-    .select(["t.id", "t.post_id", "t.channel_id", "t.workspace_id", "t.platform", "t.external_id", "t.published_at", "m.fetched_at"])
-    .where("t.status", "=", "published")
-    .where("t.published_at", ">=", since)
-    .where("t.external_id", "is not", null)
-    .where("t.platform", "in", supportedMetricPlatforms())
-    .where("c.status", "=", "active")
-    .where((eb) => eb.or([eb("m.fetched_at", "is", null), eb("m.fetched_at", "<", new Date(nowMs - HOUR).toISOString())]));
-  if (banned.length) q = q.where("t.workspace_id", "not in", banned);
-  const rows = await q
-    .orderBy("m.fetched_at")
-    .limit(limit * 3)
-    .execute();
+  const rows = await db.post_targets
+    .aggregate<{ id: number; post_id: number; channel_id: number; workspace_id: number; platform: string; external_id: string | null; published_at: string | null; fetched_at: string | null }>([
+      {
+        $match: {
+          status: "published",
+          published_at: { $gte: since },
+          external_id: { $ne: null },
+          platform: { $in: supportedMetricPlatforms() },
+          ...(banned.length ? { workspace_id: { $nin: banned } } : {}),
+        },
+      },
+      { $lookup: { from: "channels", localField: "channel_id", foreignField: "id", as: "c" } },
+      { $match: { "c.status": "active" } },
+      { $lookup: { from: "post_metrics", localField: "id", foreignField: "target_id", as: "m" } },
+      { $set: { fetched_at: { $ifNull: [{ $first: "$m.fetched_at" }, null] } } },
+      { $match: { $or: [{ fetched_at: null }, { fetched_at: { $lt: new Date(nowMs - HOUR).toISOString() } }] } },
+      { $sort: { fetched_at: 1 } },
+      { $limit: limit * 3 },
+      { $project: { _id: 0, c: 0, m: 0 } },
+    ])
+    .toArray();
   const out: DueTarget[] = [];
   for (const r of rows) {
     if (!r.published_at || !r.external_id) continue;
@@ -82,26 +87,22 @@ const value = (m: PostMetrics, f: (typeof METRIC_FIELDS)[number]) => {
 export async function saveMetrics(target: Pick<DueTarget, "id" | "postId" | "channelId" | "workspaceId">, metrics: PostMetrics, at = now()): Promise<void> {
   const db = await getDb();
   const fields = Object.fromEntries(METRIC_FIELDS.map((f) => [f, value(metrics, f)])) as Record<(typeof METRIC_FIELDS)[number], number | null>;
-  const res = await db.updateTable("post_metrics").set({ ...fields, fetched_at: at }).where("target_id", "=", target.id).executeTakeFirst();
-  if (Number(res.numUpdatedRows) > 0) return;
-  try {
-    await db.insertInto("post_metrics").values({ target_id: target.id, post_id: target.postId, channel_id: target.channelId, workspace_id: target.workspaceId, fetched_at: at, ...fields }).execute();
-  } catch {
-    await db.updateTable("post_metrics").set({ ...fields, fetched_at: at }).where("target_id", "=", target.id).execute();
-  }
+  await db.post_metrics.updateOne(
+    { target_id: target.id },
+    { $set: { ...fields, fetched_at: at }, $setOnInsert: { id: await nextId(db, "post_metrics"), post_id: target.postId, channel_id: target.channelId, workspace_id: target.workspaceId } },
+    { upsert: true },
+  );
 }
 
 /** Marks targets as checked without numbers (deleted on the network, not reported) so they aren't asked again right away. */
 async function touchMetrics(targets: DueTarget[], at = now()): Promise<void> {
   const db = await getDb();
   for (const t of targets) {
-    const res = await db.updateTable("post_metrics").set({ fetched_at: at }).where("target_id", "=", t.id).executeTakeFirst();
-    if (Number(res.numUpdatedRows) > 0) continue;
-    try {
-      await db.insertInto("post_metrics").values({ target_id: t.id, post_id: t.postId, channel_id: t.channelId, workspace_id: t.workspaceId, fetched_at: at }).execute();
-    } catch {
-      // Inserted concurrently.
-    }
+    await db.post_metrics.updateOne(
+      { target_id: t.id },
+      { $set: { fetched_at: at }, $setOnInsert: { id: await nextId(db, "post_metrics"), post_id: t.postId, channel_id: t.channelId, workspace_id: t.workspaceId } },
+      { upsert: true },
+    );
   }
 }
 

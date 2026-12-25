@@ -75,36 +75,18 @@ const viewsOf = (m: PostMetrics | null) => (m ? (m.views ?? m.impressions ?? 0) 
 /** Published publications of a workspace in [fromIso, toIso) with their latest metrics. */
 export async function getPublications(workspaceId: number, range: { fromIso: string; toIso: string }, channelId?: number): Promise<Publication[]> {
   const db = await getDb();
-  let q = db
-    .selectFrom("post_targets as t")
-    .innerJoin("posts as p", "p.id", "t.post_id")
-    .leftJoin("post_metrics as m", "m.target_id", "t.id")
-    .select([
-      "t.id as target_id",
-      "t.post_id",
-      "t.channel_id",
-      "t.platform",
-      "t.published_at",
-      "t.permalink",
-      "t.override",
-      "p.content",
-      "m.fetched_at",
-      "m.views",
-      "m.impressions",
-      "m.reach",
-      "m.likes",
-      "m.comments",
-      "m.shares",
-      "m.saves",
-      "m.clicks",
-      "m.quotes",
+  const rows = await db.post_targets
+    .aggregate<{ target_id: number; post_id: number; channel_id: number; platform: string; published_at: string | null; permalink: string | null; override: string; content: string } & { fetched_at?: string } & Partial<Record<MetricField, number | null>>>([
+      { $match: { workspace_id: workspaceId, status: "published", published_at: { $gte: range.fromIso, $lt: range.toIso }, ...(channelId ? { channel_id: channelId } : {}) } },
+      { $sort: { published_at: 1 } },
+      { $limit: 20_000 },
+      { $lookup: { from: "posts", localField: "post_id", foreignField: "id", as: "p" } },
+      { $unwind: "$p" },
+      { $lookup: { from: "post_metrics", localField: "id", foreignField: "target_id", as: "m" } },
+      { $replaceWith: { $mergeObjects: [{ $ifNull: [{ $first: "$m" }, {}] }, { target_id: "$id", post_id: "$post_id", channel_id: "$channel_id", platform: "$platform", published_at: "$published_at", permalink: "$permalink", override: "$override", content: "$p.content" }] } },
+      { $project: { _id: 0, id: 0, workspace_id: 0 } },
     ])
-    .where("t.workspace_id", "=", workspaceId)
-    .where("t.status", "=", "published")
-    .where("t.published_at", ">=", range.fromIso)
-    .where("t.published_at", "<", range.toIso);
-  if (channelId) q = q.where("t.channel_id", "=", channelId);
-  const rows = await q.orderBy("t.published_at").limit(20_000).execute();
+    .toArray();
   return rows.map((r) => {
     let metrics: PostMetrics | null = null;
     if (r.fetched_at) {

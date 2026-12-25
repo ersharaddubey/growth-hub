@@ -129,7 +129,8 @@ export async function notifyWorkspace(workspaceId: number, payload: NotifyPayloa
 async function emailWorkspaceOwner(workspaceId: number, payload: NotifyPayload, postId: number | null): Promise<boolean> {
   try {
     const db = await getDb();
-    const owner = await db.selectFrom("workspaces as w").innerJoin("users as u", "u.id", "w.owner_id").select(["u.email", "u.status"]).where("w.id", "=", workspaceId).executeTakeFirst();
+    const workspace = await db.workspaces.findOne({ id: workspaceId }, { projection: { _id: 0, owner_id: 1 } });
+    const owner = workspace ? await db.users.findOne({ id: workspace.owner_id }, { projection: { _id: 0, email: 1, status: 1 } }) : null;
     if (!owner || owner.status !== "active" || !mailConfigured(await getSettings())) return false;
     const ctx = await sendContext();
     const result = await withTimeout(sendEmail({ to: owner.email }, payload, ctx), ctx.timeoutMs + 500);
@@ -148,9 +149,9 @@ async function emailWorkspaceOwner(workspaceId: number, payload: NotifyPayload, 
 export async function notifyOwner(userId: number, payload: NotifyPayload): Promise<number> {
   try {
     const db = await getDb();
-    const user = await db.selectFrom("users").select(["email", "status"]).where("id", "=", userId).executeTakeFirst();
+    const user = await db.users.findOne({ id: userId }, { projection: { _id: 0, email: 1, status: 1 } });
     if (!user || user.status !== "active") return 0;
-    const owned = await db.selectFrom("workspaces").select("id").where("owner_id", "=", userId).execute();
+    const owned = await db.workspaces.find({ owner_id: userId }, { projection: { _id: 0, id: 1 } }).toArray();
     const channels = (await Promise.all(owned.map((w) => getSubscribedChannels(w.id, payload.event)))).flat();
     const ctx = await sendContext();
     const email = user.email.toLowerCase();

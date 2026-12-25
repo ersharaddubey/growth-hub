@@ -39,11 +39,7 @@ export async function POST(request: Request) {
       case "customer.subscription.deleted": {
         const subscription = event.data.object;
         const db = await getDb();
-        await db
-          .updateTable("users")
-          .set({ stripe_subscription_id: null, updated_at: now() })
-          .where("stripe_subscription_id", "=", subscription.id)
-          .execute();
+        await db.users.updateMany({ stripe_subscription_id: subscription.id }, { $set: { stripe_subscription_id: null, updated_at: now() } });
         break;
       }
       default:

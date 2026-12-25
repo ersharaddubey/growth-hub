@@ -1,7 +1,7 @@
 import "server-only";
 import crypto from "node:crypto";
 import { getDriverChannel, setChannelStatus } from "@/lib/channels";
-import { getDb, now } from "@/lib/db";
+import { getDb, nextId, now } from "@/lib/db";
 import type { PostTargetRow } from "@/lib/db/schema";
 import { mediaAssetsFor } from "@/lib/media/service";
 import { buildNotifyPayload, notifyWorkspace, workspaceDashboardPath } from "@/lib/notify";
@@ -96,7 +96,7 @@ const newToken = () => crypto.randomBytes(16).toString("hex");
 
 async function pausedChannelIds(): Promise<number[]> {
   const db = await getDb();
-  const rows = await db.selectFrom("channels").select("id").where((eb) => eb.or([eb("queue_paused", "=", 1), eb("status", "=", "disconnected")])).execute();
+  const rows = await db.channels.find({ $or: [{ queue_paused: 1 }, { status: "disconnected" }] }, { projection: { _id: 0, id: 1 } }).toArray();
   return rows.map((r) => r.id);
 }
 
@@ -115,27 +115,22 @@ export async function claimTargets(limit: number, options: { onlyIds?: number[];
   const take = (row: PostTargetRow) => perChannel.set(row.channel_id, (perChannel.get(row.channel_id) ?? 0) + 1);
 
   // 1. Expired leases of in-flight targets.
-  let stale = db
-    .selectFrom("post_targets")
-    .selectAll()
-    .where("status", "in", [...IN_FLIGHT_TARGET_STATUSES])
-    .where("lease_until", "<", nowIso)
-    .orderBy("lease_until")
-    .limit(limit);
-  if (options.onlyIds?.length) stale = stale.where("id", "in", options.onlyIds);
-  if (banned.length) stale = stale.where("workspace_id", "not in", banned);
-  for (const row of await stale.execute()) {
+  const only = options.onlyIds?.length ? [{ id: { $in: options.onlyIds } }] : [];
+  const notBanned = banned.length ? [{ workspace_id: { $nin: banned } }] : [];
+  const inFlight = { status: { $in: [...IN_FLIGHT_TARGET_STATUSES] }, lease_until: { $lt: nowIso } };
+  const stale = await db.post_targets
+    .find({ $and: [inFlight, ...only, ...notBanned] }, { projection: { _id: 0 } })
+    .sort({ lease_until: 1 })
+    .limit(limit)
+    .toArray();
+  for (const row of stale) {
     if (claimed.length >= limit || !room(row.channel_id)) continue;
     const token = newToken();
-    const res = await db
-      .updateTable("post_targets")
-      .set({ lease_token: token, lease_until: iso(Date.now() + LEASE_MS), status: "claimed", attempts: row.attempts + 1, updated_at: now() })
-      .where("id", "=", row.id)
-      .where("status", "in", [...IN_FLIGHT_TARGET_STATUSES])
-      .where("lease_until", "<", nowIso)
-      .where((eb) => (row.lease_token === null ? eb("lease_token", "is", null) : eb("lease_token", "=", row.lease_token)))
-      .executeTakeFirst();
-    if (Number(res.numUpdatedRows) === 1) {
+    const res = await db.post_targets.updateOne(
+      { id: row.id, ...inFlight, lease_token: row.lease_token },
+      { $set: { lease_token: token, lease_until: iso(Date.now() + LEASE_MS), status: "claimed", attempts: row.attempts + 1, updated_at: now() } },
+    );
+    if (res.modifiedCount === 1) {
       take(row);
       claimed.push({ row: { ...row, status: "claimed", lease_token: token, attempts: row.attempts + 1 }, token, resumed: true });
     }
@@ -143,30 +138,23 @@ export async function claimTargets(limit: number, options: { onlyIds?: number[];
 
   // 2. Due targets.
   if (claimed.length < limit) {
-    let due = db
-      .selectFrom("post_targets")
-      .selectAll()
-      .where("status", "=", "scheduled")
-      .where("next_attempt_at", "<=", nowIso)
-      .orderBy("next_attempt_at")
-      .orderBy("id")
-      .limit(limit * 3);
-    if (paused.length) due = due.where("channel_id", "not in", paused);
+    const ready = { status: "scheduled" as const, next_attempt_at: { $lte: nowIso } };
+    const notPaused = paused.length ? [{ channel_id: { $nin: paused } }] : [];
     // Owners banned by the admin: their posts wait (nothing is published while the ban lasts).
-    if (banned.length) due = due.where("workspace_id", "not in", banned);
-    if (options.onlyIds?.length) due = due.where("id", "in", options.onlyIds);
-    for (const row of await due.execute()) {
+    const due = await db.post_targets
+      .find({ $and: [ready, ...notPaused, ...notBanned, ...only] }, { projection: { _id: 0 } })
+      .sort({ next_attempt_at: 1, id: 1 })
+      .limit(limit * 3)
+      .toArray();
+    for (const row of due) {
       if (claimed.length >= limit) break;
       if (!room(row.channel_id)) continue;
       const token = newToken();
-      const res = await db
-        .updateTable("post_targets")
-        .set({ status: "claimed", lease_token: token, lease_until: iso(Date.now() + LEASE_MS), attempts: row.attempts + 1, updated_at: now() })
-        .where("id", "=", row.id)
-        .where("status", "=", "scheduled")
-        .where("next_attempt_at", "<=", nowIso)
-        .executeTakeFirst();
-      if (Number(res.numUpdatedRows) === 1) {
+      const res = await db.post_targets.updateOne(
+        { id: row.id, ...ready },
+        { $set: { status: "claimed", lease_token: token, lease_until: iso(Date.now() + LEASE_MS), attempts: row.attempts + 1, updated_at: now() } },
+      );
+      if (res.modifiedCount === 1) {
         take(row);
         claimed.push({ row: { ...row, status: "claimed", lease_token: token, attempts: row.attempts + 1 }, token, resumed: false });
       }
@@ -179,16 +167,8 @@ export async function claimTargets(limit: number, options: { onlyIds?: number[];
 
 async function guardedUpdate(targetId: number, token: string, values: Partial<Omit<PostTargetRow, "id">>): Promise<void> {
   const db = await getDb();
-  const res = await db
-    .updateTable("post_targets")
-    .set({ ...values, updated_at: now() })
-    .where("id", "=", targetId)
-    .where("lease_token", "=", token)
-    .executeTakeFirst();
-  if (Number(res.numUpdatedRows) > 0) return;
-  // MySQL counts changed rows only: make sure we really lost the lease.
-  const row = await db.selectFrom("post_targets").select("lease_token").where("id", "=", targetId).executeTakeFirst();
-  if (row?.lease_token !== token) throw new LeaseLost();
+  const res = await db.post_targets.updateOne({ id: targetId, lease_token: token }, { $set: { ...values, updated_at: now() } });
+  if (res.matchedCount === 0) throw new LeaseLost();
 }
 
 async function renewLease(targetId: number, token: string): Promise<void> {
@@ -198,9 +178,8 @@ async function renewLease(targetId: number, token: string): Promise<void> {
 async function logAttempt(row: PostTargetRow, outcome: string, startedMs: number, error?: { message: string; kind: string | null }): Promise<void> {
   try {
     const db = await getDb();
-    await db
-      .insertInto("post_attempts")
-      .values({
+    await db.post_attempts.insertOne({
+        id: await nextId(db, "post_attempts"),
         target_id: row.id,
         post_id: row.post_id,
         workspace_id: row.workspace_id,
@@ -211,8 +190,7 @@ async function logAttempt(row: PostTargetRow, outcome: string, startedMs: number
         error_kind: error?.kind ?? null,
         started_at: iso(startedMs),
         duration_ms: Math.max(0, Date.now() - startedMs),
-      })
-      .execute();
+      });
   } catch (e) {
     console.error("[growth-hub] attempt log failed:", e);
   }
@@ -293,14 +271,10 @@ function excerpt(text: string, max = 120): string {
 /** Count of this channel's posts published in the last `hours`. */
 async function publishedSince(channelId: number, hours: number): Promise<{ count: number; oldest: string | null }> {
   const db = await getDb();
-  const rows = await db
-    .selectFrom("post_targets")
-    .select("published_at")
-    .where("channel_id", "=", channelId)
-    .where("status", "=", "published")
-    .where("published_at", ">=", iso(Date.now() - hours * 3600_000))
-    .orderBy("published_at")
-    .execute();
+  const rows = await db.post_targets
+    .find({ channel_id: channelId, status: "published", published_at: { $gte: iso(Date.now() - hours * 3600_000) } }, { projection: { _id: 0, published_at: 1 } })
+    .sort({ published_at: 1 })
+    .toArray();
   return { count: rows.length, oldest: rows[0]?.published_at ?? null };
 }
 
@@ -335,7 +309,7 @@ async function publishOne(claim: ClaimedTarget): Promise<Outcome> {
     return outcome;
   };
 
-  const post = await db.selectFrom("posts").selectAll().where("id", "=", row.post_id).executeTakeFirst();
+  const post = await db.posts.findOne({ id: row.post_id }, { projection: { _id: 0 } });
   if (!post) return finish("failed", { status: "cancelled", next_attempt_at: null }, { message: "The post was deleted.", kind: null });
   if (post.status === "draft" || post.status === "pending_approval") {
     // The post was taken back meanwhile: release the target without publishing.
@@ -346,7 +320,7 @@ async function publishOne(claim: ClaimedTarget): Promise<Outcome> {
   if (!workspace) return fail("The workspace no longer exists.", null);
   known.workspace = workspace;
 
-  const channelRow = await db.selectFrom("channels").select(["status", "name"]).where("id", "=", row.channel_id).executeTakeFirst();
+  const channelRow = await db.channels.findOne({ id: row.channel_id }, { projection: { _id: 0, status: 1, name: 1 } });
   const channel = await getDriverChannel(row.channel_id);
   if (!channel || !channelRow) {
     const outcome = await finish("failed", { status: "cancelled", next_attempt_at: null, error: "The channel was disconnected.", error_kind: null }, { message: "The channel was disconnected.", kind: null });
@@ -372,7 +346,7 @@ async function publishOne(claim: ClaimedTarget): Promise<Outcome> {
 
   // Move the post into "publishing" when its first target starts.
   if (post.status === "scheduled" || post.status === "approved" || post.status === "failed" || post.status === "partially_failed") {
-    await db.updateTable("posts").set({ status: "publishing", updated_at: now() }).where("id", "=", post.id).where("status", "=", post.status).execute();
+    await db.posts.updateOne({ id: post.id, status: post.status }, { $set: { status: "publishing", updated_at: now() } });
   }
 
   const base = normalizePostContent(parseJson(post.content));
@@ -512,14 +486,14 @@ async function afterTarget(workspace: WorkspaceRecord, row: PostTargetRow, chann
   try {
     const status = await refreshPostStatus(row.post_id);
     const db = await getDb();
-    const post = await db.selectFrom("posts").select(["content", "scheduled_at"]).where("id", "=", row.post_id).executeTakeFirst();
+    const post = await db.posts.findOne({ id: row.post_id }, { projection: { _id: 0, content: 1, scheduled_at: 1 } });
     const text = excerpt(normalizePostContent(parseJson(post?.content ?? "{}")).text);
     const path = workspaceDashboardPath(workspace.id, `posts/${row.post_id}`);
     if (result === "failed") {
       const payload = await buildNotifyPayload(workspace, "post_failed", `A post couldn't be published to ${channelName}.`, { post: text, channel: channelName, platform: getCapabilities(platform).name, error: error.slice(0, 300) }, path);
       await notifyWorkspace(workspace.id, payload, { postId: row.post_id, ownerFallback: true });
     } else if (status === "published" || status === "partially_failed") {
-      const target = await db.selectFrom("post_targets").select("permalink").where("id", "=", row.id).executeTakeFirst();
+      const target = await db.post_targets.findOne({ id: row.id }, { projection: { _id: 0, permalink: 1 } });
       const data: Record<string, string> = { post: text, channel: channelName, platform: getCapabilities(platform).name };
       if (target?.permalink) data.permalink = target.permalink;
       const payload = await buildNotifyPayload(workspace, "post_published", status === "published" ? "A post was published." : "A post was published to some of its channels.", data, path);
@@ -579,6 +553,6 @@ export async function runPublishEngine(options: { deadline: number; onlyIds?: nu
 /** True when targets are due right now (the job uses it to decide whether to run again soon). */
 export async function hasDueTargets(): Promise<boolean> {
   const db = await getDb();
-  const row = await db.selectFrom("post_targets").select("id").where("status", "=", "scheduled").where("next_attempt_at", "<=", now()).limit(1).executeTakeFirst();
+  const row = await db.post_targets.findOne({ status: "scheduled", next_attempt_at: { $lte: now() } }, { projection: { _id: 0, id: 1 } });
   return Boolean(row);
 }

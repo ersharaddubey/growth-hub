@@ -106,13 +106,7 @@ export async function submitOfflinePayment(_prev: FormState, formData: FormData)
   if (!plan || !plan.is_active || plan.is_free) return { error: t("checkout.err.planUnavailable") };
 
   const db = await getDb();
-  const pending = await db
-    .selectFrom("payments")
-    .select("id")
-    .where("user_id", "=", user.id)
-    .where("provider", "=", "offline")
-    .where("status", "=", "pending")
-    .executeTakeFirst();
+  const pending = await db.payments.findOne({ user_id: user.id, provider: "offline", status: "pending" }, { projection: { _id: 0, id: 1 } });
   if (pending) return { error: t("checkout.err.transferPending") };
 
   await createPendingPayment({
@@ -137,6 +131,6 @@ export async function cancelSubscription(): Promise<FormState> {
     return { error: t("account.err.providerUnreachable") };
   }
   const db = await getDb();
-  await db.updateTable("users").set({ updated_at: now() }).where("id", "=", user.id).execute();
+  await db.users.updateOne({ id: user.id }, { $set: { updated_at: now() } });
   return { success: t("account.cancelled") };
 }

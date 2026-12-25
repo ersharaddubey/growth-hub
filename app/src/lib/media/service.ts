@@ -1,8 +1,7 @@
 import "server-only";
 import crypto from "node:crypto";
-import { sql } from "kysely";
 import { sign, verifySignature } from "@/lib/crypto";
-import { getDb, now } from "@/lib/db";
+import { getDb, now, nextId } from "@/lib/db";
 import type { MediaRow } from "@/lib/db/schema";
 import { getSettings } from "@/lib/settings";
 import { mediaKindOf, mergeContent, normalizeOverride, normalizePostContent, parseJson } from "@/social/normalize";
@@ -104,12 +103,10 @@ export async function getMediaLimits(): Promise<MediaLimits> {
 /** Bytes stored in the media libraries of every workspace the owner owns. */
 export async function mediaBytesUsed(ownerId: number): Promise<number> {
   const db = await getDb();
-  const row = await db
-    .selectFrom("media as m")
-    .innerJoin("workspaces as w", "w.id", "m.workspace_id")
-    .select((eb) => eb.fn.sum<number>("m.size").as("bytes"))
-    .where("w.owner_id", "=", ownerId)
-    .executeTakeFirst();
+  const owned = await db.workspaces.find({ owner_id: ownerId }, { projection: { _id: 0, id: 1 } }).toArray();
+  const [row] = await db.media
+    .aggregate<{ bytes: number }>([{ $match: { workspace_id: { $in: owned.map((w) => w.id) } } }, { $group: { _id: null, bytes: { $sum: "$size" } } }])
+    .toArray();
   return Number(row?.bytes ?? 0);
 }
 
@@ -181,7 +178,7 @@ export function newStorageKey(workspaceId: number, filename: string, mime: strin
 async function checkFolder(workspaceId: number, folderId: number | null | undefined): Promise<number | null> {
   if (!folderId) return null;
   const db = await getDb();
-  const row = await db.selectFrom("media_folders").select("id").where("id", "=", folderId).where("workspace_id", "=", workspaceId).executeTakeFirst();
+  const row = await db.media_folders.findOne({ id: folderId, workspace_id: workspaceId }, { projection: { _id: 0, id: 1 } });
   if (!row) throw new MediaServiceError("folder", "This folder no longer exists.");
   return row.id;
 }
@@ -249,9 +246,9 @@ async function insertMedia(values: {
   altText: string;
 }): Promise<MediaItem> {
   const db = await getDb();
-  const res = await db
-    .insertInto("media")
-    .values({
+  const id = await nextId(db, "media");
+  await db.media.insertOne({
+      id,
       workspace_id: values.workspaceId,
       folder_id: values.folderId,
       uploaded_by: values.userId,
@@ -268,9 +265,9 @@ async function insertMedia(values: {
       alt_text: values.altText.slice(0, 1500),
       thumbnail_url: null,
       created_at: now(),
-    })
-    .executeTakeFirstOrThrow();
-  const row = await db.selectFrom("media").selectAll().where("id", "=", Number(res.insertId)).executeTakeFirstOrThrow();
+    });
+  const row = await db.media.findOne({ id }, { projection: { _id: 0 } });
+  if (!row) throw new MediaServiceError("storage", "The file could not be recorded.");
   return toMediaItem(row);
 }
 
@@ -320,7 +317,7 @@ export async function completeUpload(input: { token: string; workspaceId: number
   const claims = await readUploadToken(input.token);
   if (!claims || claims.w !== input.workspaceId || (claims.u !== null && claims.u !== input.userId)) throw new MediaServiceError("token", "This upload expired. Upload the file again.");
   const db = await getDb();
-  const existing = await db.selectFrom("media").selectAll().where("workspace_id", "=", claims.w).where("storage_key", "=", claims.k).executeTakeFirst();
+  const existing = await db.media.findOne({ workspace_id: claims.w, storage_key: claims.k }, { projection: { _id: 0 } });
   if (existing) return toMediaItem(existing);
   let adapter: StorageAdapter;
   try {
@@ -383,24 +380,19 @@ export interface MediaListFilter {
 
 export async function listMedia(workspaceId: number, filter: MediaListFilter = {}): Promise<{ items: MediaItem[]; total: number }> {
   const db = await getDb();
-  let q = db.selectFrom("media").where("workspace_id", "=", workspaceId);
-  if (filter.folderId === null) q = q.where("folder_id", "is", null);
-  else if (filter.folderId) q = q.where("folder_id", "=", filter.folderId);
-  if (filter.kind === "image") q = q.where("kind", "in", ["image", "gif"]);
-  else if (filter.kind === "video") q = q.where("kind", "=", "video");
   const term = (filter.q ?? "").trim().slice(0, 100).replace(/[%_\\]/g, "");
-  if (term) q = q.where((eb) => eb.or([eb("filename", "like", `%${term}%`), eb("alt_text", "like", `%${term}%`)]));
-  const [rows, count] = await Promise.all([
-    q
-      .selectAll()
-      .orderBy("created_at", "desc")
-      .orderBy("id", "desc")
-      .limit(Math.min(filter.limit ?? 60, 500))
-      .offset(filter.offset ?? 0)
-      .execute(),
-    q.select((eb) => eb.fn.countAll<number>().as("n")).executeTakeFirst(),
+  const like = term ? new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i") : null;
+  const query = {
+    workspace_id: workspaceId,
+    ...(filter.folderId === null ? { folder_id: null } : filter.folderId ? { folder_id: filter.folderId } : {}),
+    ...(filter.kind === "image" ? { kind: { $in: ["image" as const, "gif" as const] } } : filter.kind === "video" ? { kind: "video" as const } : {}),
+    ...(like ? { $or: [{ filename: like }, { alt_text: like }] } : {}),
+  };
+  const [rows, total] = await Promise.all([
+    db.media.find(query, { projection: { _id: 0 } }).sort({ created_at: -1, id: -1 }).skip(filter.offset ?? 0).limit(Math.min(filter.limit ?? 60, 500)).toArray(),
+    db.media.countDocuments(query),
   ]);
-  return { items: rows.map(toMediaItem), total: Number(count?.n ?? 0) };
+  return { items: rows.map(toMediaItem), total };
 }
 
 /** Library items by id (other workspaces' ids are left out), in the order of `ids`. */
@@ -408,7 +400,7 @@ export async function getMediaItems(workspaceId: number, ids: number[]): Promise
   const clean = [...new Set(ids.filter((n) => Number.isInteger(n) && n > 0))].slice(0, 500);
   if (!clean.length) return [];
   const db = await getDb();
-  const rows = await db.selectFrom("media").selectAll().where("workspace_id", "=", workspaceId).where("id", "in", clean).execute();
+  const rows = await db.media.find({ workspace_id: workspaceId, id: { $in: clean } }, { projection: { _id: 0 } }).toArray();
   const byId = new Map(rows.map((r) => [r.id, toMediaItem(r)]));
   return clean.map((id) => byId.get(id)).filter((m): m is MediaItem => Boolean(m));
 }
@@ -416,10 +408,10 @@ export async function getMediaItems(workspaceId: number, ids: number[]): Promise
 export async function listFolders(workspaceId: number): Promise<MediaFolder[]> {
   const db = await getDb();
   const [folders, counts] = await Promise.all([
-    db.selectFrom("media_folders").select(["id", "name"]).where("workspace_id", "=", workspaceId).orderBy("name").execute(),
-    db.selectFrom("media").select(["folder_id", (eb) => eb.fn.countAll<number>().as("n")]).where("workspace_id", "=", workspaceId).groupBy("folder_id").execute(),
+    db.media_folders.find({ workspace_id: workspaceId }, { projection: { _id: 0, id: 1, name: 1 } }).sort({ name: 1 }).toArray(),
+    db.media.aggregate<{ _id: number | null; n: number }>([{ $match: { workspace_id: workspaceId } }, { $group: { _id: "$folder_id", n: { $sum: 1 } } }]).toArray(),
   ]);
-  const byFolder = new Map(counts.map((c) => [c.folder_id, Number(c.n)]));
+  const byFolder = new Map(counts.map((c) => [c._id, c.n]));
   return folders.map((f) => ({ id: f.id, name: f.name, count: byFolder.get(f.id) ?? 0 }));
 }
 
@@ -429,44 +421,40 @@ export async function createFolder(workspaceId: number, name: string): Promise<n
   const clean = name.trim().replace(/\s+/g, " ").slice(0, 120);
   if (!clean) throw new MediaServiceError("folder", "Enter a folder name.");
   const db = await getDb();
-  const count = await db.selectFrom("media_folders").select((eb) => eb.fn.countAll<number>().as("n")).where("workspace_id", "=", workspaceId).executeTakeFirst();
-  if (Number(count?.n ?? 0) >= MAX_FOLDERS) throw new MediaServiceError("folder", "Too many folders.");
-  const res = await db.insertInto("media_folders").values({ workspace_id: workspaceId, parent_id: null, name: clean, created_at: now() }).executeTakeFirstOrThrow();
-  return Number(res.insertId);
+  if ((await db.media_folders.countDocuments({ workspace_id: workspaceId })) >= MAX_FOLDERS) throw new MediaServiceError("folder", "Too many folders.");
+  const id = await nextId(db, "media_folders");
+  await db.media_folders.insertOne({ id, workspace_id: workspaceId, parent_id: null, name: clean, created_at: now() });
+  return id;
 }
 
 export async function renameFolder(workspaceId: number, folderId: number, name: string): Promise<boolean> {
   const clean = name.trim().replace(/\s+/g, " ").slice(0, 120);
   if (!clean) return false;
   const db = await getDb();
-  const res = await db.updateTable("media_folders").set({ name: clean }).where("id", "=", folderId).where("workspace_id", "=", workspaceId).executeTakeFirst();
-  return Number(res.numUpdatedRows) > 0;
+  const res = await db.media_folders.updateOne({ id: folderId, workspace_id: workspaceId }, { $set: { name: clean } });
+  return res.matchedCount > 0;
 }
 
 /** Deletes a folder; its items move to the root. */
 export async function deleteFolder(workspaceId: number, folderId: number): Promise<boolean> {
   const db = await getDb();
-  return db.transaction().execute(async (trx) => {
-    await trx.updateTable("media").set({ folder_id: null }).where("workspace_id", "=", workspaceId).where("folder_id", "=", folderId).execute();
-    const res = await trx.deleteFrom("media_folders").where("id", "=", folderId).where("workspace_id", "=", workspaceId).executeTakeFirst();
-    return Number(res.numDeletedRows) > 0;
-  });
+  await db.media.updateMany({ workspace_id: workspaceId, folder_id: folderId }, { $set: { folder_id: null } });
+  const res = await db.media_folders.deleteOne({ id: folderId, workspace_id: workspaceId });
+  return res.deletedCount > 0;
 }
 
 export async function updateMediaItem(workspaceId: number, mediaId: number, input: { altText?: string; folderId?: number | null; filename?: string }): Promise<boolean> {
   const db = await getDb();
   const folderId = input.folderId === undefined ? undefined : await checkFolder(workspaceId, input.folderId);
-  const res = await db
-    .updateTable("media")
-    .set({
+  const changes = {
       ...(input.altText !== undefined ? { alt_text: input.altText.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, "").trim().slice(0, 1500) } : {}),
       ...(folderId !== undefined ? { folder_id: folderId } : {}),
       ...(input.filename !== undefined && input.filename.trim() ? { filename: input.filename.trim().slice(0, 255) } : {}),
-    })
-    .where("id", "=", mediaId)
-    .where("workspace_id", "=", workspaceId)
-    .executeTakeFirst();
-  return Number(res.numUpdatedRows) > 0;
+  };
+  // MongoDB rejects an empty $set.
+  if (!Object.keys(changes).length) return (await db.media.countDocuments({ id: mediaId, workspace_id: workspaceId })) > 0;
+  const res = await db.media.updateOne({ id: mediaId, workspace_id: workspaceId }, { $set: changes });
+  return res.matchedCount > 0;
 }
 
 /** Post statuses whose media must stay (deleting would break a publication). */
@@ -478,14 +466,11 @@ export async function mediaInUse(workspaceId: number, ids: number[]): Promise<Ma
   const out = new Map<number, number[]>();
   if (!wanted.size) return out;
   const db = await getDb();
-  const posts = await db.selectFrom("posts").select(["id", "content"]).where("workspace_id", "=", workspaceId).where("status", "in", [...BLOCKING_STATUSES]).limit(5000).execute();
+  const posts = await db.posts.find({ workspace_id: workspaceId, status: { $in: [...BLOCKING_STATUSES] } }, { projection: { _id: 0, id: 1, content: 1 } }).limit(5000).toArray();
   if (!posts.length) return out;
-  const targets = await db
-    .selectFrom("post_targets")
-    .select(["post_id", "override"])
-    .where("post_id", "in", posts.map((p) => p.id))
-    .where("status", "not in", ["published", "cancelled"])
-    .execute();
+  const targets = await db.post_targets
+    .find({ post_id: { $in: posts.map((p) => p.id) }, status: { $nin: ["published", "cancelled"] } }, { projection: { _id: 0, post_id: 1, override: 1 } })
+    .toArray();
   const overrides = new Map<number, string[]>();
   for (const t of targets) overrides.set(t.post_id, [...(overrides.get(t.post_id) ?? []), t.override]);
   for (const post of posts) {
@@ -509,7 +494,7 @@ export async function deleteMedia(workspaceId: number, ids: number[]): Promise<{
   const removable = items.filter((i) => !inUse.has(i.id));
   if (removable.length) {
     const db = await getDb();
-    await db.deleteFrom("media").where("workspace_id", "=", workspaceId).where("id", "in", removable.map((i) => i.id)).execute();
+    await db.media.deleteMany({ workspace_id: workspaceId, id: { $in: removable.map((i) => i.id) } });
     const adapters = new Map<StorageDriver, StorageAdapter | null>();
     for (const item of removable) {
       if (!adapters.has(item.storage)) adapters.set(item.storage, await getStorage(item.storage).catch(() => null));
@@ -528,7 +513,7 @@ export async function deleteMedia(workspaceId: number, ids: number[]): Promise<{
  */
 export async function deleteWorkspaceMediaFiles(workspaceId: number): Promise<number> {
   const db = await getDb();
-  const rows = await db.selectFrom("media").select(["storage", "storage_key"]).where("workspace_id", "=", workspaceId).execute();
+  const rows = await db.media.find({ workspace_id: workspaceId }, { projection: { _id: 0, storage: 1, storage_key: 1 } }).toArray();
   const adapters = new Map<StorageDriver, StorageAdapter | null>();
   let removed = 0;
   for (const row of rows) {
@@ -582,6 +567,5 @@ export async function mediaAssetsFor(workspaceId: number, ids: number[]): Promis
 /** Total media count of a workspace (dashboard, demo checks). */
 export async function countMedia(workspaceId: number): Promise<number> {
   const db = await getDb();
-  const row = await db.selectFrom("media").select(sql<number>`count(*)`.as("n")).where("workspace_id", "=", workspaceId).executeTakeFirst();
-  return Number(row?.n ?? 0);
+  return db.media.countDocuments({ workspace_id: workspaceId });
 }

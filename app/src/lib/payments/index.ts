@@ -1,5 +1,5 @@
 import "server-only";
-import { getDb, now } from "../db";
+import { getDb, nextId, now } from "../db";
 import type { Payment, Plan } from "../db/schema";
 import type { Settings } from "../settings";
 
@@ -44,27 +44,26 @@ export async function createPendingPayment(input: {
   note?: string | null;
 }): Promise<number> {
   const db = await getDb();
-  const result = await db
-    .insertInto("payments")
-    .values({
-      user_id: input.userId,
-      plan_id: input.plan.id,
-      amount: planPrice(input.plan, input.cycle),
-      currency: input.currency,
-      billing_cycle: input.cycle,
-      provider: input.provider,
-      provider_ref: input.providerRef,
-      status: "pending",
-      note: input.note ?? null,
-      created_at: now(),
-    })
-    .executeTakeFirstOrThrow();
-  return Number(result.insertId);
+  const id = await nextId(db, "payments");
+  await db.payments.insertOne({
+    id,
+    user_id: input.userId,
+    plan_id: input.plan.id,
+    amount: planPrice(input.plan, input.cycle),
+    currency: input.currency,
+    billing_cycle: input.cycle,
+    provider: input.provider,
+    provider_ref: input.providerRef,
+    status: "pending",
+    note: input.note ?? null,
+    created_at: now(),
+  });
+  return id;
 }
 
 export async function findPaymentByRef(ref: string): Promise<Payment | undefined> {
   const db = await getDb();
-  return db.selectFrom("payments").selectAll().where("provider_ref", "=", ref).executeTakeFirst();
+  return (await db.payments.findOne({ provider_ref: ref }, { projection: { _id: 0 } })) ?? undefined;
 }
 
 /**
@@ -74,7 +73,7 @@ export async function findPaymentByRef(ref: string): Promise<Payment | undefined
  */
 export async function activatePlan(userId: number, planId: number, cycle: BillingCycle, until?: string): Promise<void> {
   const db = await getDb();
-  const user = await db.selectFrom("users").select(["plan_id", "plan_expires_at"]).where("id", "=", userId).executeTakeFirst();
+  const user = await db.users.findOne({ id: userId }, { projection: { _id: 0, plan_id: 1, plan_expires_at: 1 } });
   if (!user) return;
   const ts = now();
   let expires = until;
@@ -82,7 +81,7 @@ export async function activatePlan(userId: number, planId: number, cycle: Billin
     const base = user.plan_id === planId && user.plan_expires_at && user.plan_expires_at > ts ? user.plan_expires_at : ts;
     expires = addPeriod(base, cycle);
   }
-  await db.updateTable("users").set({ plan_id: planId, plan_expires_at: expires, updated_at: ts }).where("id", "=", userId).execute();
+  await db.users.updateOne({ id: userId }, { $set: { plan_id: planId, plan_expires_at: expires, updated_at: ts } });
 }
 
 /**
@@ -91,14 +90,10 @@ export async function activatePlan(userId: number, planId: number, cycle: Billin
  */
 export async function completePayment(paymentId: number, until?: string): Promise<boolean> {
   const db = await getDb();
-  const updated = await db
-    .updateTable("payments")
-    .set({ status: "paid" })
-    .where("id", "=", paymentId)
-    .where("status", "=", "pending")
-    .executeTakeFirst();
-  if (Number(updated.numUpdatedRows) === 0) return false;
-  const payment = await db.selectFrom("payments").selectAll().where("id", "=", paymentId).executeTakeFirstOrThrow();
+  const updated = await db.payments.updateOne({ id: paymentId, status: "pending" }, { $set: { status: "paid" } });
+  if (updated.modifiedCount === 0) return false;
+  const payment = await db.payments.findOne({ id: paymentId });
+  if (!payment) throw new Error("Payment not found.");
   await activatePlan(payment.user_id, payment.plan_id, payment.billing_cycle, until);
   return true;
 }
@@ -117,21 +112,19 @@ export async function recordPaidPayment(input: {
   if (await findPaymentByRef(input.providerRef)) return false;
   const db = await getDb();
   try {
-    await db
-      .insertInto("payments")
-      .values({
-        user_id: input.userId,
-        plan_id: input.planId,
-        amount: input.amount,
-        currency: input.currency.toUpperCase(),
-        billing_cycle: input.cycle,
-        provider: input.provider,
-        provider_ref: input.providerRef,
-        status: "paid",
-        note: null,
-        created_at: now(),
-      })
-      .execute();
+    await db.payments.insertOne({
+      id: await nextId(db, "payments"),
+      user_id: input.userId,
+      plan_id: input.planId,
+      amount: input.amount,
+      currency: input.currency.toUpperCase(),
+      billing_cycle: input.cycle,
+      provider: input.provider,
+      provider_ref: input.providerRef,
+      status: "paid",
+      note: null,
+      created_at: now(),
+    });
   } catch {
     // Unique provider_ref: a concurrent request already recorded this payment.
     return false;
