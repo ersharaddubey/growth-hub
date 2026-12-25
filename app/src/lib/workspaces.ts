@@ -2,7 +2,7 @@ import "server-only";
 import crypto from "node:crypto";
 import { getDb, nextId, now } from "./db";
 import type { WorkspaceRow } from "./db/types";
-import { atLimit, getEntitlementsForUserId, type Entitlements } from "./plans";
+import { atLimit, getEntitlementsForUserId, type Entitlements } from "./entitlements";
 import { getDriverChannel } from "./channels";
 import { canRevoke } from "./platforms/extras";
 import { randomToken } from "./tokens";
