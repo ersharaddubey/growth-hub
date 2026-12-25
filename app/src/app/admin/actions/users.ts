@@ -15,8 +15,6 @@ const userSchema = z.object({
   email: z.email("Enter a valid email.").transform((v) => v.trim().toLowerCase()),
   role: z.enum(["user", "admin"]),
   status: z.enum(["active", "banned"]),
-  plan_id: z.coerce.number().int().min(0),
-  plan_expires_at: z.string().trim(),
   password: z.string().max(200),
 });
 
@@ -26,16 +24,8 @@ function readUser(formData: FormData) {
     email: formData.get("email"),
     role: formData.get("role"),
     status: formData.get("status"),
-    plan_id: formData.get("plan_id") || 0,
-    plan_expires_at: formData.get("plan_expires_at") ?? "",
     password: formData.get("password") ?? "",
   });
-}
-
-function expiryIso(date: string): string | null {
-  if (!date) return null;
-  const d = new Date(`${date}T23:59:59Z`);
-  return Number.isNaN(d.getTime()) ? null : d.toISOString();
 }
 
 export async function saveUser(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -56,18 +46,12 @@ export async function saveUser(_prev: FormState, formData: FormData): Promise<Fo
   const duplicate = await db.users.findOne({ email: data.email, ...(userId !== null ? { id: { $ne: userId } } : {}) }, { projection: { _id: 0, id: 1 } });
   if (duplicate) return { error: "Another user already has this email." };
 
-  const planId = data.plan_id > 0 ? data.plan_id : null;
-  const expires = planId ? expiryIso(data.plan_expires_at) : null;
-  if (planId && !expires) return { error: "Choose the date the plan ends." };
-
   const ts = now();
   const values = {
     name: data.name,
     email: data.email,
     role: data.role,
     status: data.status,
-    plan_id: planId,
-    plan_expires_at: expires,
     updated_at: ts,
   };
 
