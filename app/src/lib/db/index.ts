@@ -8,7 +8,6 @@ import type {
   UserDoc,
   SessionDoc,
   PasswordResetDoc,
-  PlanDoc,
   PageDoc,
   WorkspaceDoc,
   WorkspaceMemberDoc,
@@ -43,7 +42,6 @@ export interface Collections {
   users: Collection<UserDoc>;
   sessions: Collection<SessionDoc>;
   password_resets: Collection<PasswordResetDoc>;
-  plans: Collection<PlanDoc>;
   pages: Collection<PageDoc>;
   workspaces: Collection<WorkspaceDoc>;
   workspace_members: Collection<WorkspaceMemberDoc>;
@@ -104,7 +102,6 @@ function bindCollections(db: Db): Collections {
     users: col<UserDoc>("users"),
     sessions: col<SessionDoc>("sessions"),
     password_resets: col<PasswordResetDoc>("password_resets"),
-    plans: col<PlanDoc>("plans"),
     pages: col<PageDoc>("pages"),
     workspaces: col<WorkspaceDoc>("workspaces"),
     workspace_members: col<WorkspaceMemberDoc>("workspace_members"),
