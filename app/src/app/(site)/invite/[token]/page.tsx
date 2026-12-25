@@ -46,11 +46,6 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
           <p className="text-sm text-muted">{t("invite.signInFirst", { email: invite.email })}</p>
           <div className="flex flex-wrap gap-2">
             <ButtonLink href={`/login?next=${next}`}>{t("auth.signIn")}</ButtonLink>
-            {settings.registration_enabled ? (
-              <ButtonLink href={`/register?next=${next}`} variant="outline">
-                {t("auth.createAccount")}
-              </ButtonLink>
-            ) : null}
           </div>
         </div>
       )}

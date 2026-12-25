@@ -337,6 +337,7 @@ export function Composer({
   const previewContent = previewChannel ? mergeContent(content, overrides[previewChannel.id]) : content;
   const previewMedia = previewContent.mediaIds.map((id) => media.get(id)).filter((m): m is MediaEntry => Boolean(m));
 
+  const firstCommentPlatforms = (activeChannel ? [activeChannel.platform] : platforms).filter((p) => getCapabilities(p).firstComment !== "none");
   const threadPlatforms = (activeChannel ? [activeChannel.platform] : platforms).filter((p) => getCapabilities(p).threads.supported);
   const hashtagGroups = selectedChannels.filter((c) => c.hashtags).map((c) => ({ label: c.name, tags: c.hashtags }));
   const igLimit = platforms.some((p) => p === "instagram" || p === "instagram_login") ? 30 : null;

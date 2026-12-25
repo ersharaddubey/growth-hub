@@ -272,7 +272,7 @@ export default async function WorkspaceHome({ params, searchParams }: { params: 
             </Panel>
           ) : null}
 
-          <Panel title={t("dash.home.usage")} description={isOwner ? t("dash.home.usageOwn") : t("dash.home.usageOwner")}>
+          <Panel title={t("dash.home.usage")} description={t("dash.home.usageOwn")}>
             <div className="space-y-4">
               <Meter label={t("dash.home.meterPosts")} used={usage.postsScheduled} limit={entitlements.maxScheduledMonthly} usedText={num(usage.postsScheduled)} limitText={limitText(entitlements.maxScheduledMonthly)} critical />
               <Meter label={t("dash.home.meterChannels")} used={quota.used} limit={quota.limit} usedText={num(quota.used)} limitText={limitText(quota.limit)} critical />

@@ -1841,7 +1841,6 @@ export const TRANSLATABLE_SETTINGS = [
   "copyright_text",
   "meta_title",
   "meta_description",
-  "cookie_consent_text",
   "maintenance_message",
 ] as const;
 

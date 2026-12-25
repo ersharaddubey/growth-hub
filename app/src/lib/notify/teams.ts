@@ -16,7 +16,7 @@ function isWorkflowUrl(url: string): boolean {
 export async function sendTeams(config: NotifyConfigByType["teams"], payload: NotifyPayload, ctx: SendContext): Promise<SendResult> {
   if (!config.webhookUrl) return { ok: false, error: "No Teams webhook URL configured" };
   const t = describeNotification(payload, ctx.siteName);
-  const color = payload.event === "quota_warning" ? "Warning" : isProblem(payload.event) ? "Attention" : "Accent";
+  const color = isProblem(payload.event) ? "Attention" : "Accent";
   const body = isWorkflowUrl(config.webhookUrl)
     ? {
         type: "message",

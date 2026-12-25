@@ -10,6 +10,7 @@ import { I18nProvider } from "@/lib/i18n/client";
 import { getClientMessages, getLocale, getT, localSetting } from "@/lib/i18n/server";
 import { maybeLazyTick } from "@/lib/lazy-tick";
 import { absoluteUrl, getSiteContext, uploadUrl } from "@/lib/site";
+import { fillPlaceholders } from "@/lib/settings";
 
 // Every page reads settings from the database at request time.
 export const dynamic = "force-dynamic";
