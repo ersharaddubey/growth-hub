@@ -72,7 +72,7 @@ export async function refreshChannel(channel: ChannelRecord, nowMs = Date.now())
       await markExpired(channel, err.message);
       return "expired";
     }
-    console.error(`[queuezen] token refresh failed for channel ${channel.id} (${channel.platform}):`, err.message);
+    console.error(`[growth-hub] token refresh failed for channel ${channel.id} (${channel.platform}):`, err.message);
     return "failed";
   }
   // Nothing to refresh (LinkedIn profiles; Meta tokens younger than 24 h).
@@ -107,7 +107,7 @@ export const tokenRefreshJob: Job = {
         break;
       }
       const outcome = await refreshChannel(channel, nowMs).catch((error: unknown) => {
-        console.error("[queuezen] token refresh:", error instanceof Error ? error.message : error);
+        console.error("[growth-hub] token refresh:", error instanceof Error ? error.message : error);
         return "failed" as const;
       });
       if (outcome !== "skipped") handled += 1;

@@ -241,7 +241,7 @@ export async function bulkPostsAction(prev: FormState, formData: FormData): Prom
 
 // ── Post page ──
 
-/** Deletes one post from Queuezen (post page) and goes back to the list. */
+/** Deletes one post from Growth Hub (post page) and goes back to the list. */
 export async function deletePostAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const guard = await guardWorkspace(formData.get("wid"), { capability: "post.create", allowInDemo: true });
   if (!guard.ok) return { error: guard.error };

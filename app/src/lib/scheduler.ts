@@ -192,7 +192,7 @@ export async function runTick({ budgetMs = 25_000, source }: { budgetMs?: number
         summary.jobs[job.name] = await job.run(ctx);
       } catch (error) {
         summary.failed.push(job.name);
-        console.error(`[queuezen] job "${job.name}" failed:`, error);
+        console.error(`[growth-hub] job "${job.name}" failed:`, error);
       }
     }
   } finally {

@@ -161,7 +161,7 @@ export async function collectMetrics(deadline: number, nowMs = Date.now()): Prom
           if (error.kind === "rate_limit" || error.kind === "auth" || error.kind === "quota") break;
           if (!error.retryable) await touchMetrics(part);
         } else {
-          console.error(`[queuezen] metrics fetch failed (${platform}):`, error);
+          console.error(`[growth-hub] metrics fetch failed (${platform}):`, error);
         }
         break;
       }

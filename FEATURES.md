@@ -117,6 +117,9 @@ Ek click me multiple Facebook Pages + Instagram + Threads + Telegram pe post kar
 ## Next concrete tasks
 
 - [x] Branding batch 1 (worker, diagnose, ecosystem, Mongo docs)
-- [ ] Finish remaining internal `[queuezen]` log strings
-- [ ] Add `channel_groups` model + CRUD
-- [ ] Composer: Group selector + "Select all Pages" buttons
+- [x] Finish remaining internal `[queuezen]` log strings
+- [x] Add `channel_groups` model + CRUD
+- [x] Composer: Group selector + per-network quick select
+- [x] CSV import: group names, first-comment fallback, templates
+- [ ] **Finish the MongoDB migration** (many files still call Kysely; the app does not build)
+- [ ] Filter Calendar / Queue by group

@@ -23,7 +23,7 @@ async function handle(request: NextRequest): Promise<Response> {
   if (!(await isValidCronSecret(key))) {
     return NextResponse.json({ error: "Invalid or missing key." }, { status: 401 });
   }
-  const source = request.headers.get("x-queuezen-worker") === "1" ? "worker" : "cron";
+  const source = request.headers.get("x-growthhub-worker") === "1" ? "worker" : "cron";
   const summary = await runTick({ budgetMs: 45_000, source });
   return NextResponse.json(summary, { headers: { "Cache-Control": "no-store" } });
 }

@@ -135,7 +135,7 @@ export async function seedDemoData(db: Kysely<Database>): Promise<void> {
       const social = Date.now();
       const counts = await seedDemoSocial(trx, { adminId: hasAdmin.id, siteUrl: demoSiteUrl(), rand });
       const total = Object.values(counts).reduce((a, b) => a + b, 0);
-      console.log(`[queuezen] social demo data: ${total} rows in ${Date.now() - social} ms`, counts);
+      console.log(`[growth-hub] social demo data: ${total} rows in ${Date.now() - social} ms`, counts);
 
       await trx
         .insertInto("contact_messages")
@@ -152,5 +152,5 @@ export async function seedDemoData(db: Kysely<Database>): Promise<void> {
     throw err;
   }
   await finishSeedLock(db, lock);
-  console.log(`[queuezen] demo data seeded in ${Date.now() - started} ms`);
+  console.log(`[growth-hub] demo data seeded in ${Date.now() - started} ms`);
 }

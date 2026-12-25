@@ -1,5 +1,5 @@
 /**
- * The Queuezen contract: shared by the platform drivers (src/lib/platforms), the publishing
+ * The Growth Hub contract: shared by the platform drivers (src/lib/platforms), the publishing
  * engine, the composer, the calendar and queue, the media library, the REST API, the background
  * jobs and the notification channels.
  *
@@ -560,7 +560,7 @@ export type NotifyChannelType = (typeof NOTIFY_CHANNEL_TYPES)[number];
 export interface NotifyConfigByType {
   /** Comma-separated addresses. */
   email: { to: string };
-  /** Payload signed with HMAC-SHA256 of `secret` in the X-Queuezen-Signature header. */
+  /** Payload signed with HMAC-SHA256 of `secret` in the X-GrowthHub-Signature header. */
   webhook: { url: string; secret: string };
   slack: { webhookUrl: string };
   discord: { webhookUrl: string };

@@ -25,7 +25,7 @@ export async function mediaErrorMessage(error: unknown): Promise<string> {
     if (error.code === "storage" || error.code === "download") return `${t(`dash.media.err.${error.code}` as MessageKey)} ${error.message}`;
     return t(`dash.media.err.${error.code}` as MessageKey, params);
   }
-  console.error("[queuezen] media request failed:", error);
+  console.error("[growth-hub] media request failed:", error);
   return t("dash.media.err.storage");
 }
 

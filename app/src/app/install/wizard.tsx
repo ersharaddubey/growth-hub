@@ -129,19 +129,19 @@ export function InstallWizard({ requirements }: { requirements: Requirement[]; s
             <Field
               label="MongoDB connection URI"
               htmlFor="uri"
-              hint="Examples: mongodb://127.0.0.1:27017/queuezen · mongodb+srv://user:pass@cluster.mongodb.net/queuezen"
+              hint="Examples: mongodb://127.0.0.1:27017/growth-hub · mongodb+srv://user:pass@cluster.mongodb.net/growth-hub"
             >
               <Input
                 id="uri"
                 name="uri"
-                placeholder="mongodb://127.0.0.1:27017/queuezen"
+                placeholder="mongodb://127.0.0.1:27017/growth-hub"
                 required={step === 1}
                 autoComplete="off"
                 onChange={() => setDbOk(false)}
               />
             </Field>
             <Field label="Database name (optional)" htmlFor="database" hint="Overrides the database name in the URI path if set.">
-              <Input id="database" name="database" placeholder="queuezen" onChange={() => setDbOk(false)} />
+              <Input id="database" name="database" placeholder="growth-hub" onChange={() => setDbOk(false)} />
             </Field>
           </div>
           {result && step === 1 ? (
@@ -175,7 +175,7 @@ export function InstallWizard({ requirements }: { requirements: Requirement[]; s
         <Card title="Site and administrator" icon={<Globe className="size-5" />}>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Site name" htmlFor="site_name">
-              <Input id="site_name" name="site_name" defaultValue="Queuezen" required={step === 2} maxLength={80} />
+              <Input id="site_name" name="site_name" defaultValue="Growth Hub" required={step === 2} maxLength={80} />
             </Field>
             <Field label="Site URL" htmlFor="site_url" hint="Used in emails, sitemaps and payment redirects.">
               <Input

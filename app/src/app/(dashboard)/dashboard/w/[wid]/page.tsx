@@ -31,7 +31,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /**
  * Channels that need attention: expired, in error, or with a token that can't be renewed
- * automatically (LinkedIn) ending within the reminder lead time. Tokens Queuezen refreshes in the
+ * automatically (LinkedIn) ending within the reminder lead time. Tokens Growth Hub refreshes in the
  * background (X, YouTube, Bluesky, Threads…) are no news.
  */
 function channelProblems<C extends { status: string; platform: Platform; tokenExpiresAt: string | null }>(channels: C[], nowMs = Date.now()): Array<{ channel: C; state: "expired" | "error" | "soon" }> {

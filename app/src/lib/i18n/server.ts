@@ -11,9 +11,9 @@ export const LANG_COOKIE = "tz_lang";
 type Dictionary = Record<string, string>;
 
 const globalForI18n = globalThis as unknown as {
-  __queuezenLanguages?: Language[];
-  __queuezenDictionaries?: Map<string, Dictionary>;
-  __queuezenI18nLoadedAt?: number;
+  __growthHubLanguages?: Language[];
+  __growthHubDictionaries?: Map<string, Dictionary>;
+  __growthHubI18nLoadedAt?: number;
 };
 
 /**
@@ -24,17 +24,17 @@ const globalForI18n = globalThis as unknown as {
 const CACHE_TTL_MS = 60_000;
 
 function expireCache() {
-  const loadedAt = globalForI18n.__queuezenI18nLoadedAt;
+  const loadedAt = globalForI18n.__growthHubI18nLoadedAt;
   if (loadedAt && Date.now() - loadedAt > CACHE_TTL_MS) clearI18nCache();
-  globalForI18n.__queuezenI18nLoadedAt ??= Date.now();
+  globalForI18n.__growthHubI18nLoadedAt ??= Date.now();
 }
 
 export async function getLanguages(): Promise<Language[]> {
   expireCache();
-  if (globalForI18n.__queuezenLanguages) return globalForI18n.__queuezenLanguages;
+  if (globalForI18n.__growthHubLanguages) return globalForI18n.__growthHubLanguages;
   const db = await getDb();
   const rows = await db.selectFrom("languages").selectAll().orderBy("sort_order").orderBy("name").execute();
-  globalForI18n.__queuezenLanguages = rows;
+  globalForI18n.__growthHubLanguages = rows;
   return rows;
 }
 
@@ -44,7 +44,7 @@ export async function getActiveLanguages(): Promise<Language[]> {
 
 export async function getDictionary(code: string): Promise<Dictionary> {
   expireCache();
-  const cacheMap = (globalForI18n.__queuezenDictionaries ??= new Map());
+  const cacheMap = (globalForI18n.__growthHubDictionaries ??= new Map());
   const hit = cacheMap.get(code);
   if (hit) return hit;
   const db = await getDb();
@@ -56,9 +56,9 @@ export async function getDictionary(code: string): Promise<Dictionary> {
 }
 
 export function clearI18nCache(): void {
-  globalForI18n.__queuezenLanguages = undefined;
-  globalForI18n.__queuezenDictionaries = undefined;
-  globalForI18n.__queuezenI18nLoadedAt = undefined;
+  globalForI18n.__growthHubLanguages = undefined;
+  globalForI18n.__growthHubDictionaries = undefined;
+  globalForI18n.__growthHubI18nLoadedAt = undefined;
 }
 
 export interface Locale {

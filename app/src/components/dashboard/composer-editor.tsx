@@ -56,6 +56,8 @@ export interface ComposerInitial {
 }
 
 type MediaEntry = MediaInfo & { filename?: string };
+const chip = "rounded-full border border-line px-3 py-1 text-xs hover:border-primary";
+
 type OverrideField = "text" | "mediaIds" | "link" | "linkMeta" | "firstComment" | "thread";
 
 const AUTOSAVE_MS = 15_000;
@@ -71,6 +73,7 @@ export function Composer({
   timezone,
   locale,
   channels,
+  groups = [],
   initial,
   initialMedia,
   canPublish,
@@ -85,6 +88,7 @@ export function Composer({
   timezone: string;
   locale: string;
   channels: ComposerChannel[];
+  groups?: Array<{ id: number; name: string; channelIds: number[]; firstComment: string }>;
   initial: ComposerInitial;
   initialMedia: MediaEntry[];
   canPublish: boolean;
@@ -210,6 +214,27 @@ export function Composer({
       });
       return [...s, c.id];
     });
+  };
+
+  /** Replaces the selection (quick select / group); newly picked channels get their defaults. */
+  const selectOnly = (picked: ComposerChannel[], firstComment = "") => {
+    if (!picked.length) return;
+    touch();
+    setTab("all");
+    const comment = content.firstComment || firstComment;
+    if (comment !== content.firstComment) setContent((c) => ({ ...c, firstComment: comment }));
+    setOverrides((o) => {
+      const next = { ...o };
+      for (const c of picked) {
+        if (next[c.id] || selected.includes(c.id)) continue;
+        const seed: ContentOverride = {};
+        if (c.defaultFirstComment && !comment) seed.firstComment = c.defaultFirstComment;
+        if (Object.keys(c.defaults).length) seed.options = c.defaults;
+        if (Object.keys(seed).length) next[c.id] = seed;
+      }
+      return next;
+    });
+    setSelected(picked.map((c) => c.id));
   };
 
   // ── Validation ──
@@ -356,6 +381,20 @@ export function Composer({
               </button>
             ) : null}
           </div>
+          {channels.length > 1 ? (
+            <div className="mb-3 flex flex-wrap gap-2">
+              {grouped.map(([platform, list]) => (
+                <button key={platform} type="button" className={chip} onClick={() => selectOnly(list)}>
+                  {t("dash.compose.onlyPlatform", { network: platformShortName(platform) })}
+                </button>
+              ))}
+              {groups.map((g) => (
+                <button key={`g${g.id}`} type="button" className={cn(chip, "font-semibold")} onClick={() => selectOnly(channels.filter((c) => g.channelIds.includes(c.id)), g.firstComment)}>
+                  {g.name}
+                </button>
+              ))}
+            </div>
+          ) : null}
           {channels.length ? (
             <div className="flex flex-wrap gap-x-4 gap-y-3">
               {grouped.map(([platform, list]) => (

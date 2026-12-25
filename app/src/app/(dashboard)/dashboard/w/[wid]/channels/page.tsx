@@ -2,12 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { FlaskConical, Radio, ShieldCheck } from "lucide-react";
 import { ChannelCard, type ChannelCardData, type ChannelDisplayStatus } from "@/components/dashboard/channel-card";
+import { ChannelGroups } from "@/components/dashboard/channel-groups";
 import { ConnectForm } from "@/components/dashboard/channel-connect";
 import { DashHeader, Empty, Meter, Panel } from "@/components/dashboard/ui";
 import { PlatformIcon } from "@/components/social/platform-icon";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
+import { getChannelGroups } from "@/lib/channel-groups";
 import { channelQuota, getWorkspaceChannels } from "@/lib/channels";
 import { formatDateTime, formatNumber, formatRelative } from "@/lib/dash-format";
 import { now } from "@/lib/db";
@@ -40,6 +42,7 @@ export default async function ChannelsPage({ params, searchParams }: { params: P
   const sp = await searchParams;
   const q = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string) : "");
   const [t, locale, channels, entitlements, settings, simulated] = await Promise.all([getT(), getLocale(), getWorkspaceChannels(workspace.id), getWorkspaceEntitlements(workspace), getSettings(), ensureDrivers()]);
+  const groups = await getChannelGroups(workspace.id);
   const quota = await channelQuota(workspace.ownerId, entitlements);
   const lc = locale.code;
   const num = (n: number) => formatNumber(n, lc);
@@ -157,6 +160,13 @@ export default async function ChannelsPage({ params, searchParams }: { params: P
             </Empty>
           </Panel>
         )}
+      </section>
+
+      <section aria-labelledby="channels-groups">
+        <h2 id="channels-groups" className="mb-3 font-sans text-sm font-semibold tracking-normal">
+          {t("dash.groups.title")}
+        </h2>
+        <ChannelGroups workspaceId={workspace.id} groups={groups} channels={channels.map((c) => ({ id: c.id, label: `${c.name} (${platformName(c.platform)})` }))} canManage={canManage} />
       </section>
 
       <section aria-labelledby="channels-connect">

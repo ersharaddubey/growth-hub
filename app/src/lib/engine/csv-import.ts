@@ -1,5 +1,6 @@
 import "server-only";
 import crypto from "node:crypto";
+import { getChannelGroups, type ChannelGroup } from "@/lib/channel-groups";
 import type { ChannelRecord } from "@/lib/channels";
 import { getWorkspaceChannels } from "@/lib/channels";
 import { importMediaFromUrl, MediaServiceError } from "@/lib/media/service";
@@ -14,12 +15,12 @@ const platformOrNull = (v: string): Platform | null => (isPlatform(v) ? v : null
  * Bulk import of posts from a CSV file (Posts → Import CSV). Columns (header row, any order,
  * case-insensitive; "," or ";" separated, UTF-8 with or without BOM):
  *   text           the post text (required unless media_urls is set)
- *   channels       channel names, @handles, ids or platform ids, separated by "|" (or "all")
+ *   channels       channel group names, channel names, @handles, ids or platform ids, separated by "|" (or "all")
  *   scheduled_at   "YYYY-MM-DD HH:MM" in the workspace's time zone, or ISO 8601 with an offset
  *   queue          yes / 1 / true: the next free queue slot (instead of scheduled_at)
  *   media_urls     public image / video URLs separated by spaces or "|" (downloaded into the library)
  *   link           a link to attach
- *   first_comment  first comment / self-reply
+ *   first_comment  first comment / self-reply (empty: the group's, else each channel's default)
  *   labels         labels separated by "|" or ","
  * Rows without a date or queue become drafts. A dry run checks every row and reports problems
  * without saving anything; the import then saves the valid rows (plan limits apply per row).
@@ -129,17 +130,26 @@ const COLUMN_ALIASES: Record<string, string> = {
   tags: "labels",
 };
 
-function matchChannels(spec: string, channels: ChannelRecord[]): { ids: number[]; unknown: string[] } {
+function matchChannels(spec: string, channels: ChannelRecord[], groups: ChannelGroup[]): { ids: number[]; unknown: string[]; firstComment: string } {
+  let firstComment = "";
   const parts = spec
     .split(/[|;\n]+|,(?![^(]*\))/)
     .map((p) => p.trim())
     .filter(Boolean);
-  if (parts.length === 1 && parts[0].toLowerCase() === "all") return { ids: channels.map((c) => c.id), unknown: [] };
+  if (parts.length === 1 && parts[0].toLowerCase() === "all") return { ids: channels.map((c) => c.id), unknown: [], firstComment };
   const ids = new Set<number>();
   const unknown: string[] = [];
   for (const part of parts) {
     const p = part.toLowerCase();
     const bare = p.replace(/^@/, "");
+    const group = groups.find((g) => g.name.toLowerCase() === p);
+    if (group) {
+      const members = channels.filter((c) => group.channelIds.includes(c.id));
+      if (!members.length) unknown.push(part);
+      for (const c of members) ids.add(c.id);
+      firstComment ||= group.firstComment;
+      continue;
+    }
     const hits = channels.filter((c) => {
       if (String(c.id) === p) return true;
       if (c.name.toLowerCase() === p) return true;
@@ -152,7 +162,7 @@ function matchChannels(spec: string, channels: ChannelRecord[]): { ids: number[]
     if (!byPlatform.length) unknown.push(part);
     for (const c of byPlatform) ids.add(c.id);
   }
-  return { ids: [...ids], unknown };
+  return { ids: [...ids], unknown, firstComment };
 }
 
 function parseWhen(value: string, timezone: string): number {
@@ -182,6 +192,7 @@ export async function importCsv(input: CsvImportInput): Promise<CsvImportReport>
   if (table.length - 1 > MAX_CSV_ROWS) return { ...report, fileError: "too_many" };
 
   const channels = await getWorkspaceChannels(input.workspace.id);
+  const groups = await getChannelGroups(input.workspace.id);
   const direct = canPublishDirectly(input.actor.role, input.workspace.settings);
   const batch = crypto.randomBytes(4).toString("hex");
   /** Queue times handed out in this import (rows share channels). */
@@ -205,7 +216,7 @@ export async function importCsv(input: CsvImportInput): Promise<CsvImportReport>
     if (mediaUrls.some((u) => !httpUrl(u))) row.errors.push({ code: "media_url" });
     if (link && !httpUrl(link)) row.errors.push({ code: "link" });
 
-    const { ids, unknown } = matchChannels(get("channels"), channels);
+    const { ids, unknown, firstComment: groupComment } = matchChannels(get("channels"), channels, groups);
     if (!get("channels")) row.errors.push({ code: "channels_required" });
     for (const u of unknown) row.errors.push({ code: "channel_unknown", params: { name: u } });
     const selected = channels.filter((c) => ids.includes(c.id));
@@ -239,10 +250,14 @@ export async function importCsv(input: CsvImportInput): Promise<CsvImportReport>
     row.when = scheduledAt;
 
     // Validation per channel (media is checked once downloaded).
-    const content: PostContent = { text: postText, mediaIds: [], link: httpUrl(link), linkMeta: null, firstComment: text(get("first_comment"), 10_000), thread: [], options: {} };
+    const content: PostContent = { text: postText, mediaIds: [], link: httpUrl(link), linkMeta: null, firstComment: text(get("first_comment") || groupComment, 10_000), thread: [], options: {} };
+    // Without a comment in the row or group, each channel gets its own default (as in the composer).
+    const overrides = Object.fromEntries(
+      selected.filter((c) => !content.firstComment && c.settings.defaultFirstComment).map((c) => [c.id, { firstComment: c.settings.defaultFirstComment }]),
+    );
     if (row.action !== "draft") {
       for (const c of selected) {
-        const result = validatePostForChannel(content, [], c.platform);
+        const result = validatePostForChannel({ ...content, ...overrides[c.id] }, [], c.platform);
         for (const e of result.errors) {
           if (mediaUrls.length && (e.code === "media_required" || e.code === "video_required" || e.code === "image_required" || e.code === "empty")) continue;
           row.errors.push({ code: e.code, params: e.params, channel: c.name, platform: c.platform, message: e.message });
@@ -269,6 +284,7 @@ export async function importCsv(input: CsvImportInput): Promise<CsvImportReport>
         actor: input.actor,
         content: { ...content, mediaIds },
         channelIds: selected.map((c) => c.id),
+        overrides,
         labels: normalizeLabels(get("labels").split(/[|,]/)),
         scheduledAt,
         intent: row.action === "draft" ? "draft" : row.action === "submit" ? "submit" : "schedule",

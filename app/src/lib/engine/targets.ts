@@ -243,6 +243,6 @@ export async function publishTargetsNow(targetIds: number[], budgetMs = 20_000):
   try {
     await runPublishEngine({ deadline: Date.now() + budgetMs, onlyIds: targetIds });
   } catch (error) {
-    console.error("[queuezen] post now failed (the next tick retries):", error);
+    console.error("[growth-hub] post now failed (the next tick retries):", error);
   }
 }

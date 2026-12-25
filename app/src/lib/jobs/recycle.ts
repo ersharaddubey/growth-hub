@@ -24,7 +24,7 @@ export const recycleJob: Job = {
       try {
         created += (await recycleWorkspace(workspace, settings)).created;
       } catch (error) {
-        console.error(`[queuezen] recycling failed in workspace ${workspace.id}:`, error);
+        console.error(`[growth-hub] recycling failed in workspace ${workspace.id}:`, error);
       }
     }
     await scheduleNext("recycle", finished ? INTERVAL_MS : 0);

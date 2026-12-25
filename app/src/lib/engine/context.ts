@@ -46,13 +46,13 @@ export async function recordUsage(platform: Platform, usage: PublishUsage): Prom
     const { recordPlatformUsage } = await import("@/lib/platforms/runtime");
     await recordPlatformUsage(platform, usage);
   } catch (error) {
-    console.error("[queuezen] platform usage could not be recorded:", error);
+    console.error("[growth-hub] platform usage could not be recorded:", error);
   }
 }
 
 type ContextFactory = (platform: Platform) => Promise<DriverContext>;
 
-const globalForCtx = globalThis as unknown as { __queuezenDriverContext?: ContextFactory };
+const globalForCtx = globalThis as unknown as { __growthHubDriverContext?: ContextFactory };
 
 /**
  * The platform drivers' runtime may register a richer context factory (operator app credentials
@@ -60,11 +60,11 @@ const globalForCtx = globalThis as unknown as { __queuezenDriverContext?: Contex
  * context below (no app credentials: publishing with a stored access token doesn't need them).
  */
 export function setDriverContextFactory(factory: ContextFactory | null): void {
-  globalForCtx.__queuezenDriverContext = factory ?? undefined;
+  globalForCtx.__growthHubDriverContext = factory ?? undefined;
 }
 
 export async function driverContext(platform: Platform): Promise<DriverContext> {
-  const factory = globalForCtx.__queuezenDriverContext;
+  const factory = globalForCtx.__growthHubDriverContext;
   if (factory) return factory(platform);
   const settings = await getSettings();
   return { app: null, redirectUri: absoluteUrl(settings, oauthCallbackPath(platform)), fetch: globalThis.fetch.bind(globalThis), now: () => Date.now() };
@@ -113,6 +113,6 @@ export async function bumpPlatformUsage(platform: Platform, delta: PlatformUsage
       await add(); // created concurrently
     }
   } catch (error) {
-    console.error("[queuezen] platform usage could not be recorded:", error);
+    console.error("[growth-hub] platform usage could not be recorded:", error);
   }
 }

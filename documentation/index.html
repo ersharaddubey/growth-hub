@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Queuezen Documentation – Social Media Scheduler SaaS (Next.js)</title>
+<title>Growth Hub Documentation – Social Media Scheduler SaaS (Next.js)</title>
 <style>
   :root { --primary:#4338ca; --primary-soft:#eef0fd; --ink:#16163a; --muted:#545779; --line:#dcdff3; --paper:#f7f7fc; --surface:#fff; --marker:#16a34a; }
   * { box-sizing: border-box; }
@@ -66,7 +66,7 @@
 <body>
 <div class="layout">
 <nav class="toc" aria-label="Contents">
-  <div class="brand"><span class="mark"></span>Queuezen</div>
+  <div class="brand"><span class="mark"></span>Growth Hub</div>
   <p class="version">Documentation · version 1.0.0</p>
   <ol>
     <li><a href="#introduction">Introduction</a></li>
@@ -154,15 +154,15 @@
 </nav>
 
 <main>
-<h1>Queuezen</h1>
+<h1>Growth Hub</h1>
 <p class="lead">Social media scheduler software as a service, built with Next.js 16, React 19 and Tailwind CSS 4. Your customers connect their Facebook Pages, Instagram, Threads, X, LinkedIn, YouTube, Bluesky, Mastodon, Telegram and Discord accounts, write a post once, adapt it for every network, get it approved and let the queue publish it on time. Thank you for your purchase! This guide takes you from download to a live platform with paying customers.</p>
 <div class="card">
-  <strong>Quick start:</strong> upload the <code>queuezen</code> folder, run <code>npm install</code> and <code>npm run build</code>, start the app and open your domain: the web installer does the rest. Then read three chapters before inviting customers: <a href="#scheduling">Background jobs</a> (<strong>posts only go out on time when something calls the cron URL every minute</strong>), <a href="#media">Media storage</a> (Instagram, Threads and Facebook download images and videos from a public HTTPS address) and <a href="#platforms">Platform setup guides</a> (each network needs your own developer app, and some need a review).
+  <strong>Quick start:</strong> upload the <code>growth-hub</code> folder, run <code>npm install</code> and <code>npm run build</code>, start the app and open your domain: the web installer does the rest. Then read three chapters before inviting customers: <a href="#scheduling">Background jobs</a> (<strong>posts only go out on time when something calls the cron URL every minute</strong>), <a href="#media">Media storage</a> (Instagram, Threads and Facebook download images and videos from a public HTTPS address) and <a href="#platforms">Platform setup guides</a> (each network needs your own developer app, and some need a review).
 </div>
 
 <!-- ───────────────────────────── Introduction ───────────────────────────── -->
 <h2 id="introduction">Introduction</h2>
-<p>Queuezen lets you run your own social media management platform, in the style of Buffer, Hootsuite or Publer. Your customers sign up, create a <strong>workspace</strong> per brand or client, connect social accounts as <strong>channels</strong> and invite their team. Then they:</p>
+<p>Growth Hub lets you run your own social media management platform, in the style of Buffer, Hootsuite or Publer. Your customers sign up, create a <strong>workspace</strong> per brand or client, connect social accounts as <strong>channels</strong> and invite their team. Then they:</p>
 <ul>
   <li><strong>Write once, adapt per network.</strong> The composer has one shared version and a tab per channel to change the text, media, link, first comment or thread for that network only, with live previews, character counters and a check against each network's rules before anything is scheduled.</li>
   <li><strong>Schedule.</strong> Pick a date and time, add the post to the next free <strong>queue slot</strong> (weekly posting times per channel), or post it now. A calendar (month, week, list) shows everything; drag a post to move it.</li>
@@ -170,7 +170,7 @@
   <li><strong>Automate.</strong> Bulk-import posts from a CSV file, turn RSS feed items into posts, recycle evergreen posts, and track links with UTM tags and short links.</li>
   <li><strong>Measure.</strong> Likes, comments, shares and views from the networks that offer them, top posts, results per channel and a <strong>best-time heatmap</strong> built from the workspace's own engagement.</li>
 </ul>
-<p>Queuezen publishes through each network's <strong>official API</strong> with the operator's own developer apps: you, the administrator, create a Meta app, an X app, a LinkedIn app and a Google Cloud OAuth client once, and paste their keys into <strong>Admin → Platforms</strong>. Bluesky, Mastodon, Telegram and Discord need no developer app. There is no scraping, no browser automation and no password storage (Bluesky uses an app password the user can revoke). You earn money with <strong>paid plans</strong> that limit channels, scheduled posts per month, team seats, posts to X (which cost you API credits) and AI requests, and unlock RSS, the REST API and white-label approval links. Your customers pay through Stripe (automatic renewal), PayPal, Razorpay or bank transfer.</p>
+<p>Growth Hub publishes through each network's <strong>official API</strong> with the operator's own developer apps: you, the administrator, create a Meta app, an X app, a LinkedIn app and a Google Cloud OAuth client once, and paste their keys into <strong>Admin → Platforms</strong>. Bluesky, Mastodon, Telegram and Discord need no developer app. There is no scraping, no browser automation and no password storage (Bluesky uses an app password the user can revoke). You earn money with <strong>paid plans</strong> that limit channels, scheduled posts per month, team seats, posts to X (which cost you API credits) and AI requests, and unlock RSS, the REST API and white-label approval links. Your customers pay through Stripe (automatic renewal), PayPal, Razorpay or bank transfer.</p>
 <div class="note">Words used in this guide: <strong>you</strong> or <strong>the administrator</strong> run the platform. <strong>Customers</strong> (users) sign up on your platform and own workspaces. <strong>Members</strong> are the people in a workspace. <strong>Clients</strong> are your customers' own clients who approve posts through a link. A <strong>channel</strong> is one connected social account (a Facebook Page, an X account, a Telegram channel…). In the examples your platform lives at <code>https://social.example.com</code>.</div>
 <div class="warn"><strong>Networks change their rules.</strong> Facebook, Instagram, Threads and YouTube need an <strong>app review</strong> before your app can serve other people's accounts; until then it works for your own accounts and testers. X has <strong>no free API tier</strong>: every post costs you credits. Read <a href="#platforms">Platform setup guides</a> before you promise networks to customers.</div>
 
@@ -211,11 +211,11 @@
   <tr><td>Memory</td><td>At least 1 GB RAM to build (<code>npm run build</code>). Running needs about 250–500 MB, plus about 50 MB for the worker. Video uploads are streamed in parts, not loaded into memory.</td></tr>
   <tr><td>Writable folder</td><td>The <code>storage</code> folder must be writable (configuration, the generated app secret, SQLite database, uploaded logos and media on local storage).</td></tr>
 </table>
-<div class="note">Static-only hosting (plain HTML hosting, GitHub Pages) cannot run Queuezen: publishing, OAuth, accounts and payments need a Node.js server.</div>
+<div class="note">Static-only hosting (plain HTML hosting, GitHub Pages) cannot run Growth Hub: publishing, OAuth, accounts and payments need a Node.js server.</div>
 
 <!-- ───────────────────────────── Package ───────────────────────────── -->
 <h2 id="package">Repository contents</h2>
-<pre><code>queuezen/                     (this repository)
+<pre><code>growth-hub/                     (this repository)
 ├── documentation/            This guide
 └── app/                      The application source code
     ├── src/
@@ -247,24 +247,24 @@
 <!-- ───────────────────────────── Install ───────────────────────────── -->
 <h2 id="install">Installation</h2>
 <p>Pick the guide that matches your hosting. Every method ends with the <a href="#installer">web installer</a>. Right after installing, set up a <a href="#scheduling">1-minute scheduler</a> and <a href="#media">media storage</a>, then the <a href="#platforms">networks</a> you want to offer.</p>
-<div class="note">Install Queuezen on its own domain or subdomain with HTTPS, for example <code>https://social.example.com</code>. Every OAuth redirect URI you register at Meta, X, LinkedIn and Google is built from this address (<code>https://social.example.com/api/oauth/&lt;network&gt;/callback</code>), as are approval links, short links (<code>/l/…</code>), local media URLs and the cron URL. Changing the domain later means updating the redirect URIs in every developer console, and customers' old short links stop working.</div>
+<div class="note">Install Growth Hub on its own domain or subdomain with HTTPS, for example <code>https://social.example.com</code>. Every OAuth redirect URI you register at Meta, X, LinkedIn and Google is built from this address (<code>https://social.example.com/api/oauth/&lt;network&gt;/callback</code>), as are approval links, short links (<code>/l/…</code>), local media URLs and the cron URL. Changing the domain later means updating the redirect URIs in every developer console, and customers' old short links stop working.</div>
 
 <h3 id="install-cpanel">cPanel / shared hosting (Setup Node.js App)</h3>
 <ol class="steps">
   <li>In cPanel open <strong>MySQL® Databases</strong>. Create a database and a user, then add the user to the database with <em>All privileges</em>. Write down the database name, username and password.</li>
   <li>Create the subdomain (e.g. <code>social.example.com</code>) in <strong>Domains</strong> and turn on <strong>SSL/TLS Status → Run AutoSSL</strong> so it has HTTPS.</li>
-  <li>Open <strong>File Manager</strong>, upload <code>queuezen.zip</code> (the <code>app</code> folder of the repository, zipped) to your home folder, e.g. <code>/home/youruser/queuezen</code>, and extract it. Do <em>not</em> put it inside <code>public_html</code>.</li>
+  <li>Open <strong>File Manager</strong>, upload <code>growth-hub.zip</code> (the <code>app</code> folder of the repository, zipped) to your home folder, e.g. <code>/home/youruser/growth-hub</code>, and extract it. Do <em>not</em> put it inside <code>public_html</code>.</li>
   <li>Open <strong>Setup Node.js App</strong> → <strong>Create Application</strong>:
     <ul>
       <li>Node.js version: the newest available (22.x recommended)</li>
       <li>Application mode: <code>Production</code></li>
-      <li>Application root: <code>queuezen</code></li>
+      <li>Application root: <code>growth-hub</code></li>
       <li>Application URL: your domain or subdomain</li>
       <li>Application startup file: <code>server.js</code></li>
     </ul>
     Click <strong>Create</strong>.</li>
   <li>Click <strong>Run NPM Install</strong> and wait until it finishes.</li>
-  <li>Copy the command shown at the top of the page (it looks like <code>source /home/youruser/nodevenv/queuezen/22/bin/activate &amp;&amp; cd /home/youruser/queuezen</code>). Open <strong>Terminal</strong> in cPanel, paste it, then run:
+  <li>Copy the command shown at the top of the page (it looks like <code>source /home/youruser/nodevenv/growth-hub/22/bin/activate &amp;&amp; cd /home/youruser/growth-hub</code>). Open <strong>Terminal</strong> in cPanel, paste it, then run:
     <pre><code>npm run build</code></pre>
     The build takes 1–4 minutes.</li>
   <li>Back in Setup Node.js App, click <strong>Restart</strong>. Open your domain: you will see the installer.</li>
@@ -282,20 +282,20 @@ sudo apt install -y nodejs nginx
 sudo npm install -g pm2</code></pre></li>
   <li>Install MySQL (or use SQLite and skip this step):
 <pre><code>sudo apt install -y mysql-server
-sudo mysql -e "CREATE DATABASE queuezen CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-CREATE USER 'queuezen'@'localhost' IDENTIFIED BY 'choose-a-strong-password';
-GRANT ALL PRIVILEGES ON queuezen.* TO 'queuezen'@'localhost'; FLUSH PRIVILEGES;"</code></pre></li>
-  <li>Upload the <code>queuezen</code> folder to <code>/var/www/queuezen</code>, then build:
-<pre><code>cd /var/www/queuezen
+sudo mysql -e "CREATE DATABASE growth-hub CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'growth-hub'@'localhost' IDENTIFIED BY 'choose-a-strong-password';
+GRANT ALL PRIVILEGES ON growth-hub.* TO 'growth-hub'@'localhost'; FLUSH PRIVILEGES;"</code></pre></li>
+  <li>Upload the <code>growth-hub</code> folder to <code>/var/www/growth-hub</code>, then build:
+<pre><code>cd /var/www/growth-hub
 npm ci
 npm run build</code></pre></li>
-  <li>Choose a <strong>cron secret</strong> and start the app <em>and</em> the worker with PM2. <code>ecosystem.config.cjs</code> starts two processes: <code>queuezen</code> (the web app) and <code>queuezen-worker</code> (runs the background jobs every 15 seconds). Both get the same <code>CRON_SECRET</code>:
+  <li>Choose a <strong>cron secret</strong> and start the app <em>and</em> the worker with PM2. <code>ecosystem.config.cjs</code> starts two processes: <code>growth-hub</code> (the web app) and <code>growth-hub-worker</code> (runs the background jobs every 15 seconds). Both get the same <code>CRON_SECRET</code>:
 <pre><code>export CRON_SECRET="$(openssl rand -hex 24)"
 echo "$CRON_SECRET"          # keep a copy
 pm2 start ecosystem.config.cjs
 pm2 save &amp;&amp; pm2 startup</code></pre>
     <div class="warn"><p><strong>Always set your own <code>CRON_SECRET</code> before <code>pm2 start</code>.</strong> Without it the worker can't run jobs (PM2 prints a warning and the worker exits), and a <code>CRON_SECRET</code> line in <code>.env.local</code> is only seen by the worker, not by the app. Export the variable before <code>pm2 start</code> (as above) or write your secret into <code>ecosystem.config.cjs</code>. Use at least 12 random characters: the app ignores shorter values and the example value <code>change-me-to-a-long-random-string</code>. After changing it run <code>pm2 restart ecosystem.config.cjs --update-env</code>.</p></div></li>
-  <li>Create <code>/etc/nginx/sites-available/queuezen</code>:
+  <li>Create <code>/etc/nginx/sites-available/growth-hub</code>:
 <pre><code>server {
     listen 80;
     server_name social.example.com;
@@ -328,7 +328,7 @@ pm2 save &amp;&amp; pm2 startup</code></pre>
     }
 }</code></pre>
 <code>client_max_body_size</code> matters: Nginx's default is only 1 MB, so without it every image upload above 1 MB fails with <code>413</code>. <code>X-Forwarded-For</code> is used for rate limits, <code>X-Forwarded-Proto</code> for secure cookies. <code>proxy_read_timeout 90s</code> leaves room for “Post now” and the cron URL. Enable the site and add a free SSL certificate:
-<pre><code>sudo ln -s /etc/nginx/sites-available/queuezen /etc/nginx/sites-enabled/
+<pre><code>sudo ln -s /etc/nginx/sites-available/growth-hub /etc/nginx/sites-enabled/
 sudo nginx -t &amp;&amp; sudo systemctl reload nginx
 sudo apt install -y certbot python3-certbot-nginx
 sudo certbot --nginx -d social.example.com</code></pre></li>
@@ -340,22 +340,22 @@ sudo certbot --nginx -d social.example.com</code></pre></li>
 <p>The app folder includes a <code>Dockerfile</code> and a <code>docker-compose.yml</code> with three services: <code>app</code> (the web app), <code>worker</code> (runs background jobs every 15 seconds) and <code>db</code> (MySQL 8.4). First create a file named <code>.env</code> next to <code>docker-compose.yml</code> with your own secret:</p>
 <pre><code>CRON_SECRET=paste-a-long-random-string-here</code></pre>
 <p>Then start everything:</p>
-<pre><code>cd queuezen
+<pre><code>cd growth-hub
 docker compose up -d --build</code></pre>
-<p>Open <code>http://your-server:3000</code>. In the installer choose MySQL with host <code>db</code>, port <code>3306</code>, database <code>queuezen</code>, user <code>queuezen</code>, password <code>queuezen</code> (change these and <code>MYSQL_ROOT_PASSWORD</code> in <code>docker-compose.yml</code> first). The <code>storage</code> folder (configuration, the generated app secret, uploads and media on local storage) is kept in a Docker volume. Put Nginx, Caddy or Traefik with HTTPS in front of port 3000 (with a large enough upload size, see the Nginx example above), and make sure it sends <code>X-Forwarded-For</code> and <code>X-Forwarded-Proto</code>.</p>
+<p>Open <code>http://your-server:3000</code>. In the installer choose MySQL with host <code>db</code>, port <code>3306</code>, database <code>growth-hub</code>, user <code>growth-hub</code>, password <code>growth-hub</code> (change these and <code>MYSQL_ROOT_PASSWORD</code> in <code>docker-compose.yml</code> first). The <code>storage</code> folder (configuration, the generated app secret, uploads and media on local storage) is kept in a Docker volume. Put Nginx, Caddy or Traefik with HTTPS in front of port 3000 (with a large enough upload size, see the Nginx example above), and make sure it sends <code>X-Forwarded-For</code> and <code>X-Forwarded-Proto</code>.</p>
 <div class="warn"><code>docker-compose.yml</code> refuses to start until <code>CRON_SECRET</code> is set in the <code>.env</code> file next to it (at least 12 random characters). The included <code>.dockerignore</code> keeps local <code>node_modules</code>, <code>.next</code> and <code>storage</code> folders out of the image.</div>
 <p>Without Compose:</p>
-<pre><code>docker build -t queuezen .
-docker network create queuezen-net
-docker run -d --name queuezen --network queuezen-net -p 3000:3000 \
-  -e CRON_SECRET=your-secret -v queuezen-storage:/app/storage queuezen
-docker run -d --name queuezen-worker --network queuezen-net \
-  -e WORKER_URL=http://queuezen:3000 -e CRON_SECRET=your-secret queuezen node scripts/worker.mjs</code></pre>
+<pre><code>docker build -t growth-hub .
+docker network create growth-hub-net
+docker run -d --name growth-hub --network growth-hub-net -p 3000:3000 \
+  -e CRON_SECRET=your-secret -v growth-hub-storage:/app/storage growth-hub
+docker run -d --name growth-hub-worker --network growth-hub-net \
+  -e WORKER_URL=http://growth-hub:3000 -e CRON_SECRET=your-secret growth-hub node scripts/worker.mjs</code></pre>
 
 <h3 id="install-vercel">Vercel (with TiDB Cloud and Cloudflare R2 or Vercel Blob)</h3>
-<p>Vercel has no permanent disk, so the web installer, SQLite and local media storage can't be used there. Queuezen is configured with environment variables, a cloud MySQL-compatible database such as <strong>TiDB Cloud Serverless</strong> (free tier), Aiven or PlanetScale, and an object store for media: <strong>Cloudflare R2</strong> (or any S3-compatible bucket) or <strong>Vercel Blob</strong>. Browsers upload media straight to the bucket, so Vercel's 4.5 MB request body limit doesn't apply to videos.</p>
+<p>Vercel has no permanent disk, so the web installer, SQLite and local media storage can't be used there. Growth Hub is configured with environment variables, a cloud MySQL-compatible database such as <strong>TiDB Cloud Serverless</strong> (free tier), Aiven or PlanetScale, and an object store for media: <strong>Cloudflare R2</strong> (or any S3-compatible bucket) or <strong>Vercel Blob</strong>. Browsers upload media straight to the bucket, so Vercel's 4.5 MB request body limit doesn't apply to videos.</p>
 <ol class="steps">
-  <li>Create a database. In TiDB Cloud: create a <em>Serverless</em> cluster in the region closest to your Vercel functions, open <strong>Connect</strong>, generate a password and note the host, port (4000), user and password. In the SQL editor run <code>CREATE DATABASE queuezen;</code></li>
+  <li>Create a database. In TiDB Cloud: create a <em>Serverless</em> cluster in the region closest to your Vercel functions, open <strong>Connect</strong>, generate a password and note the host, port (4000), user and password. In the SQL editor run <code>CREATE DATABASE growth-hub;</code></li>
   <li>Create the media storage: an R2 bucket with a public custom domain and a CORS rule (see <a href="#media-s3">S3 / R2</a>), <em>or</em> a Vercel Blob store (Vercel → Storage → Create → Blob, then connect it to the project; Vercel adds <code>BLOB_READ_WRITE_TOKEN</code> automatically).</li>
   <li>Fork this repository on GitHub (or push your copy to your own repository).</li>
   <li>In Vercel click <strong>Add New → Project</strong>, import the repository and set <strong>Root Directory</strong> to the folder that contains <code>package.json</code>. Keep the default build command (<code>npm run build</code>).</li>
@@ -365,7 +365,7 @@ DB_HOST=gateway01.ap-southeast-1.prod.aws.tidbcloud.com
 DB_PORT=4000
 DB_USER=xxxxxxxx.root
 DB_PASSWORD=your-password
-DB_NAME=queuezen
+DB_NAME=growth-hub
 DB_SSL=true
 APP_INSTALLED=true
 ADMIN_EMAIL=you@example.com
@@ -379,13 +379,13 @@ APP_SECRET=another-long-random-string
 STORAGE_DRIVER=s3
 S3_ENDPOINT=https://&lt;account-id&gt;.r2.cloudflarestorage.com
 S3_REGION=auto
-S3_BUCKET=queuezen-media
+S3_BUCKET=growth-hub-media
 S3_ACCESS_KEY_ID=…
 S3_SECRET_ACCESS_KEY=…
 S3_PUBLIC_URL=https://media.example.com
 # … or on Vercel Blob (BLOB_READ_WRITE_TOKEN is added when you connect the store)
 # STORAGE_DRIVER=blob</code></pre>
-    Instead of the <code>DB_*</code> variables you can set one <code>DATABASE_URL=mysql://user:password@host:4000/queuezen?ssl=true</code>.</li>
+    Instead of the <code>DB_*</code> variables you can set one <code>DATABASE_URL=mysql://user:password@host:4000/growth-hub?ssl=true</code>.</li>
   <li>Click <strong>Deploy</strong>. Tables are created automatically on the first visit and the administrator account is created from <code>ADMIN_EMAIL</code> / <code>ADMIN_PASSWORD</code>.</li>
   <li>Add your domain in <strong>Settings → Domains</strong>, and set the same address in Admin → Settings → General → <em>Site URL</em>.</li>
   <li>In Vercel open <strong>Settings → Functions</strong> and choose the region closest to your database.</li>
@@ -403,7 +403,7 @@ S3_PUBLIC_URL=https://media.example.com
 </div>
 
 <h3 id="install-local">Local computer (for testing or customising)</h3>
-<pre><code>cd queuezen
+<pre><code>cd growth-hub
 npm install
 npm run dev</code></pre>
 <p>Open <code>http://localhost:3000</code> and choose <strong>SQLite</strong> in the installer. Lazy mode is on by default, so background jobs run while you click around. To run them without visiting pages, start the worker in a second terminal (copy the secret from Admin → System → Scheduler):</p>
@@ -437,7 +437,7 @@ npm run dev</code></pre>
 <p>Pages, the API and approval links answer immediately; that never depends on the scheduler. But <strong>publishing a scheduled post is a background job</strong>, and something must start it. <strong>Read this chapter before you invite customers.</strong></p>
 
 <h3 id="sched-why">Why publishing needs a cron job every minute</h3>
-<p>A post scheduled for 09:00 is published by the first scheduler <strong>tick</strong> that runs at or after 09:00. Queuezen can't wake itself up at 09:00: a web app only runs when a request arrives. So:</p>
+<p>A post scheduled for 09:00 is published by the first scheduler <strong>tick</strong> that runs at or after 09:00. Growth Hub can't wake itself up at 09:00: a web app only runs when a request arrives. So:</p>
 <ul>
   <li>A tick <strong>every minute</strong> (cron URL) publishes posts within about a minute of their time. The worker ticks every 15 seconds.</li>
   <li>Lazy mode (the default) runs a tick only after someone opens a page: at night, posts wait until the next visitor.</li>
@@ -461,14 +461,14 @@ npm run dev</code></pre>
   <tr><th>Method</th><th>How often</th><th>Best for</th></tr>
   <tr><td><strong>Cron URL</strong></td><td>Every time the URL is opened: <strong>every minute</strong>.</td><td>cPanel, shared hosting, Vercel (with an external cron service).</td></tr>
   <tr><td><strong>Worker</strong> (<code>npm run worker</code>)</td><td>Every 15 seconds.</td><td>VPS and Docker. Most punctual.</td></tr>
-  <tr><td><strong>Lazy mode</strong> (on by default)</td><td>After a page view, when no tick ran for a minute.</td><td>Trying Queuezen. Not for production.</td></tr>
+  <tr><td><strong>Lazy mode</strong> (on by default)</td><td>After a page view, when no tick ran for a minute.</td><td>Trying Growth Hub. Not for production.</td></tr>
   <tr><td><strong>Run jobs now</strong></td><td>When you click the button in Admin → System. Ignores the jobs' own intervals.</td><td>Testing.</td></tr>
 </table>
 
 <h3 id="sched-secret">The cron secret</h3>
 <ul>
   <li>If the environment variable <code>CRON_SECRET</code> is set (at least 12 characters, not the example value), that value is the secret.</li>
-  <li>Otherwise Queuezen creates a random secret the first time it is needed and stores it in the database.</li>
+  <li>Otherwise Growth Hub creates a random secret the first time it is needed and stores it in the database.</li>
 </ul>
 <p>Open <strong>Admin → System</strong>: the <strong>Scheduler</strong> card shows the complete <em>Cron URL</em> (with a Copy button) and a ready-made cron line. <strong>New secret</strong> replaces a stored secret, e.g. if it leaked; the old URL stops working immediately. While the secret comes from <code>CRON_SECRET</code>, change the environment variable instead and restart.</p>
 <pre><code>curl -fsS "https://social.example.com/api/cron/tick?key=YOUR-SECRET"
@@ -522,9 +522,9 @@ curl -fsS -H "Authorization: Bearer YOUR-SECRET" https://social.example.com/api/
 </table>
 <p>The worker also reads <code>.env</code>, <code>.env.local</code> and <code>.env.production</code> in the current folder. It prints a line for every tick that did something and a line when something goes wrong; a <code>401</code> means the secret doesn't match.</p>
 <ul>
-  <li><strong>PM2:</strong> <code>pm2 start ecosystem.config.cjs</code> starts it as <code>queuezen-worker</code>. Logs: <code>pm2 logs queuezen-worker</code>.</li>
+  <li><strong>PM2:</strong> <code>pm2 start ecosystem.config.cjs</code> starts it as <code>growth-hub-worker</code>. Logs: <code>pm2 logs growth-hub-worker</code>.</li>
   <li><strong>Docker:</strong> the <code>worker</code> service in <code>docker-compose.yml</code> runs it with <code>WORKER_URL=http://app:3000</code>. Logs: <code>docker compose logs -f worker</code>.</li>
-  <li><strong>systemd:</strong> a service with <code>ExecStart=/usr/bin/node /var/www/queuezen/scripts/worker.mjs</code>, <code>WorkingDirectory=/var/www/queuezen</code>, <code>Environment=CRON_SECRET=…</code> and <code>Restart=always</code>.</li>
+  <li><strong>systemd:</strong> a service with <code>ExecStart=/usr/bin/node /var/www/growth-hub/scripts/worker.mjs</code>, <code>WorkingDirectory=/var/www/growth-hub</code>, <code>Environment=CRON_SECRET=…</code> and <code>Restart=always</code>.</li>
 </ul>
 
 <h3 id="sched-vercel">Vercel &amp; serverless hosting</h3>
@@ -534,7 +534,7 @@ curl -fsS -H "Authorization: Bearer YOUR-SECRET" https://social.example.com/api/
 <pre><code>{
   "crons": [{ "path": "/api/cron/tick", "schedule": "* * * * *" }]
 }</code></pre>
-  When <code>CRON_SECRET</code> is set in the project, Vercel sends it automatically as <code>Authorization: Bearer …</code>, which Queuezen accepts.</li>
+  When <code>CRON_SECRET</code> is set in the project, Vercel sends it automatically as <code>Authorization: Bearer …</code>, which Growth Hub accepts.</li>
   <li><strong>Time limits:</strong> a cron tick uses a 45-second budget and the route allows 60 seconds. Long uploads (YouTube videos, Instagram processing) save their progress and continue on the next tick.</li>
   <li>The worker can't run on serverless platforms. Railway, Render and Fly.io can run it as a second, always-on service.</li>
 </ul>
@@ -558,8 +558,8 @@ curl -fsS -H "Authorization: Bearer YOUR-SECRET" https://social.example.com/api/
 <h3 id="media-why">Why media must be publicly reachable</h3>
 <p>Networks receive media in two ways:</p>
 <table>
-  <tr><th>The network downloads a public URL</th><th>Queuezen uploads the bytes</th></tr>
-  <tr><td><strong>Instagram</strong> (both logins), <strong>Threads</strong>, <strong>Facebook</strong> (photos, videos, Reels), <strong>Telegram</strong> (files up to 5 MB images / 20 MB videos; larger ones are uploaded)</td><td>X, LinkedIn, YouTube, Bluesky, Mastodon, Discord (Queuezen reads the file from your storage and sends it in parts)</td></tr>
+  <tr><th>The network downloads a public URL</th><th>Growth Hub uploads the bytes</th></tr>
+  <tr><td><strong>Instagram</strong> (both logins), <strong>Threads</strong>, <strong>Facebook</strong> (photos, videos, Reels), <strong>Telegram</strong> (files up to 5 MB images / 20 MB videos; larger ones are uploaded)</td><td>X, LinkedIn, YouTube, Bluesky, Mastodon, Discord (Growth Hub reads the file from your storage and sends it in parts)</td></tr>
 </table>
 <p>For the first group, Meta's servers fetch the file from its URL in your library, so that URL must be <strong>public HTTPS, without redirects and without login</strong>, and stay reachable while Instagram processes it (Instagram containers live 24 hours). That is why a <code>localhost</code> installation, a private bucket or a site behind HTTP basic auth can't post images to Instagram. Media files are never deleted while a scheduled or pending post uses them.</p>
 
@@ -575,7 +575,7 @@ curl -fsS -H "Authorization: Bearer YOUR-SECRET" https://social.example.com/api/
   <tr><th>Field (Settings → Media storage)</th><th>Environment variable</th><th>Example</th></tr>
   <tr><td>Endpoint</td><td><code>S3_ENDPOINT</code></td><td>R2: <code>https://&lt;account-id&gt;.r2.cloudflarestorage.com</code> · Wasabi: <code>https://s3.&lt;region&gt;.wasabisys.com</code> · MinIO: <code>https://minio.example.com:9000</code> · empty for AWS S3</td></tr>
   <tr><td>Region</td><td><code>S3_REGION</code></td><td><code>auto</code> for R2, <code>us-east-1</code>, <code>eu-central-1</code>…</td></tr>
-  <tr><td>Bucket</td><td><code>S3_BUCKET</code></td><td><code>queuezen-media</code></td></tr>
+  <tr><td>Bucket</td><td><code>S3_BUCKET</code></td><td><code>growth-hub-media</code></td></tr>
   <tr><td>Access key ID / Secret access key</td><td><code>S3_ACCESS_KEY_ID</code> / <code>S3_SECRET_ACCESS_KEY</code></td><td>A key with read/write access to the bucket only.</td></tr>
   <tr><td>Public URL</td><td><code>S3_PUBLIC_URL</code></td><td><code>https://media.example.com</code> (custom domain, r2.dev subdomain or CDN). Empty = the endpoint URL (the bucket itself must then be public).</td></tr>
   <tr><td>Path-style URLs</td><td><code>S3_PATH_STYLE=true</code></td><td>Needed for MinIO and most self-hosted S3.</td></tr>
@@ -626,11 +626,11 @@ curl -fsS -H "Authorization: Bearer YOUR-SECRET" https://social.example.com/api/
   <tr><td>Telegram</td><td>≤ 10 MB</td><td>MP4 ≤ 50 MB</td><td>Album 2–10</td></tr>
   <tr><td>Discord</td><td>≤ 10 MB</td><td>≤ 10 MB</td><td>10 files</td></tr>
 </table>
-<div class="note">Queuezen doesn't convert or crop files on the server. Export images as JPEG for Instagram, and videos as H.264/AAC MP4; the composer tells you exactly which rule a file breaks.</div>
+<div class="note">Growth Hub doesn't convert or crop files on the server. Export images as JPEG for Instagram, and videos as H.264/AAC MP4; the composer tells you exactly which rule a file breaks.</div>
 
 <!-- ───────────────────────────── Platforms ───────────────────────────── -->
 <h2 id="platforms">Platform setup guides</h2>
-<p>Queuezen talks to every network through its official API. For Facebook, Instagram, Threads, X, LinkedIn and YouTube <strong>you</strong> create one developer app per network (once, for the whole platform) and paste its keys into <strong>Admin → Platforms</strong>. Your customers never see these keys: they only click <em>Connect</em> and approve the network's consent screen. Bluesky, Mastodon, Telegram and Discord need no developer app.</p>
+<p>Growth Hub talks to every network through its official API. For Facebook, Instagram, Threads, X, LinkedIn and YouTube <strong>you</strong> create one developer app per network (once, for the whole platform) and paste its keys into <strong>Admin → Platforms</strong>. Your customers never see these keys: they only click <em>Connect</em> and approve the network's consent screen. Bluesky, Mastodon, Telegram and Discord need no developer app.</p>
 <p>Admin → Platforms lists every network with its status (<em>Configured</em> / <em>Not set up</em>), the number of connected channels and how many need attention, and opens a <strong>setup wizard</strong> per network with: the <strong>redirect URI to copy</strong> (built from your Site URL), the exact permissions (scopes), the console steps, links to the right console pages, the credential fields with a <strong>Test</strong> button, the review checklist and usage meters (YouTube uploads and quota units, X spend). The steps below are the same as in the wizard, with more detail.</p>
 <div class="warn">Set your <strong>Site URL</strong> (Admin → Settings → General) to your final <code>https://</code> address <strong>before</strong> you register redirect URIs. Every console compares the redirect URI character by character: <code>https</code> vs <code>http</code>, <code>www</code> or not, no trailing slash.</div>
 
@@ -658,7 +658,7 @@ https://social.example.com/api/oauth/x/callback
 https://social.example.com/api/oauth/linkedin/callback
 https://social.example.com/api/oauth/youtube/callback
 https://social.example.com/api/oauth/mastodon/callback   (registered automatically on each Mastodon server)</code></pre>
-<p>What each network supports in Queuezen:</p>
+<p>What each network supports in Growth Hub:</p>
 <table>
   <tr><th>Network</th><th>Text limit</th><th>First comment</th><th>Threads</th><th>Analytics</th><th>Delete on network</th></tr>
   <tr><td>Facebook</td><td>63,206</td><td>Comment</td><td class="no">No</td><td>views, likes, comments, shares, clicks</td><td class="yes">Yes</td></tr>
@@ -681,7 +681,7 @@ https://social.example.com/api/oauth/mastodon/callback   (registered automatical
   <li>The <strong>data deletion request URL</strong> <code>https://social.example.com/api/meta/data-deletion</code> and the <strong>deauthorize (uninstall) callback URL</strong> <code>https://social.example.com/api/meta/deauthorize</code>. Admin → Platforms → <em>Meta callbacks</em> shows all four URLs with Copy buttons.</li>
   <li>An app icon (1024 × 1024 px) and a contact email.</li>
 </ul>
-<p>The two Meta callbacks do different things. Meta calls the <strong>deauthorize</strong> URL (<code>POST /api/meta/deauthorize</code>) when a person removes your app from their Facebook, Instagram or Threads account: Queuezen verifies the <code>signed_request</code> with your Meta, Instagram or Threads app secret and <strong>disconnects that person's channels</strong> (their tokens stop working anyway; scheduled publications are cancelled and their monthly quota is given back). It calls the <strong>data deletion</strong> URL when the person asks for their data to be deleted: Queuezen also removes the channels' profile data and answers with a confirmation code (see <a href="#compliance">Compliance</a>). Enter each URL in the matching field; the guides below say where.</p>
+<p>The two Meta callbacks do different things. Meta calls the <strong>deauthorize</strong> URL (<code>POST /api/meta/deauthorize</code>) when a person removes your app from their Facebook, Instagram or Threads account: Growth Hub verifies the <code>signed_request</code> with your Meta, Instagram or Threads app secret and <strong>disconnects that person's channels</strong> (their tokens stop working anyway; scheduled publications are cancelled and their monthly quota is given back). It calls the <strong>data deletion</strong> URL when the person asks for their data to be deleted: Growth Hub also removes the channels' profile data and answers with a confirmation code (see <a href="#compliance">Compliance</a>). Enter each URL in the matching field; the guides below say where.</p>
 
 <h3 id="p-facebook">Facebook Pages</h3>
 <p><strong>Permissions requested:</strong> <code>pages_show_list</code>, <code>pages_manage_posts</code>, <code>pages_read_engagement</code>, <code>pages_manage_engagement</code> (first comments), <code>publish_video</code>, <code>read_insights</code>. Graph API version v26.0.</p>
@@ -693,7 +693,7 @@ https://social.example.com/api/oauth/mastodon/callback   (registered automatical
   <li>Copy the <strong>App ID</strong> and <strong>App secret</strong> into Admin → Platforms → Facebook (<em>Meta app ID</em>, <em>Meta app secret</em>), save, and press <strong>Test</strong>.</li>
   <li>Optional: in Facebook Login for Business → <strong>Configurations</strong>, create a configuration (user access token, the permissions above) and paste its ID into <em>Facebook Login for Business configuration ID</em>. Empty = the permissions are asked as plain scopes, which works too. <strong>If you use a configuration, include the Instagram permissions in it as well</strong>: the Facebook and Instagram connect buttons share it.</li>
 </ol>
-<p><strong>How it works:</strong> the customer logs in, chooses Pages, and Queuezen exchanges the login for a long-lived user token and the Page tokens derived from it, which <strong>don't expire</strong> (no refresh needed). The person needs the <em>Create content</em>, <em>Manage</em> and <em>Moderate</em> tasks on each Page. Only Pages can be posted to: personal profiles and Groups are not supported by Meta's API. When several Pages are shared, the customer picks which to add.</p>
+<p><strong>How it works:</strong> the customer logs in, chooses Pages, and Growth Hub exchanges the login for a long-lived user token and the Page tokens derived from it, which <strong>don't expire</strong> (no refresh needed). The person needs the <em>Create content</em>, <em>Manage</em> and <em>Moderate</em> tasks on each Page. Only Pages can be posted to: personal profiles and Groups are not supported by Meta's API. When several Pages are shared, the customer picks which to add.</p>
 <p><strong>Post types</strong> (composer → Facebook options): <em>Feed post</em> (text, link, up to 10 photos or one video), <em>Reel</em> (vertical 9:16 MP4, 3–90 s; Meta allows 30 Reels per Page in 24 hours) and <em>Story</em> (one photo or video). First comments are posted with <code>pages_manage_engagement</code>.</p>
 
 <h3 id="p-instagram">Instagram with Facebook Login</h3>
@@ -703,7 +703,7 @@ https://social.example.com/api/oauth/mastodon/callback   (registered automatical
   <li>Add <code>https://social.example.com/api/oauth/instagram/callback</code> to Facebook Login for Business → Valid OAuth Redirect URIs.</li>
   <li>The Instagram account must be a <strong>Business or Creator</strong> account <strong>linked to a Facebook Page</strong> the person manages (Instagram app → Settings → Account type and tools; then link it in the Page settings). Personal Instagram accounts can't be used by any third-party app.</li>
 </ol>
-<p><strong>Post types:</strong> feed post or carousel (2–10 images/videos, cropped by Instagram to the first item's ratio), Reel (MP4/MOV 3 s–15 min, option “Also show in the feed”, a cover image, up to 3 collaborators) and Story (one image or a video up to 60 s; captions and link stickers aren't supported). Images must be <strong>JPEG</strong> with a ratio between 4:5 and 1.91:1. Links in captions are not clickable. Instagram allows <strong>100 published posts per account in 24 hours</strong> (Queuezen reads the account's real limit before publishing and waits when it is reached) and has <strong>no delete API</strong>.</p>
+<p><strong>Post types:</strong> feed post or carousel (2–10 images/videos, cropped by Instagram to the first item's ratio), Reel (MP4/MOV 3 s–15 min, option “Also show in the feed”, a cover image, up to 3 collaborators) and Story (one image or a video up to 60 s; captions and link stickers aren't supported). Images must be <strong>JPEG</strong> with a ratio between 4:5 and 1.91:1. Links in captions are not clickable. Instagram allows <strong>100 published posts per account in 24 hours</strong> (Growth Hub reads the account's real limit before publishing and waits when it is reached) and has <strong>no delete API</strong>.</p>
 
 <h3 id="p-instagram-login">Instagram with Instagram Login (no Facebook Page)</h3>
 <p><strong>Permissions:</strong> <code>instagram_business_basic</code>, <code>instagram_business_content_publish</code>, <code>instagram_business_manage_comments</code>, <code>instagram_business_manage_insights</code>. Offer this when your customers' Instagram accounts aren't linked to a Facebook Page. You can offer both Instagram options.</p>
@@ -713,7 +713,7 @@ https://social.example.com/api/oauth/mastodon/callback   (registered automatical
   <li>Copy the <strong>Instagram app ID</strong> and <strong>Instagram app secret</strong> shown there (they are <em>different</em> from the Meta app's) into Admin → Platforms → Instagram (Instagram Login) and save.</li>
   <li>Until the app is reviewed, add the Instagram accounts that should work as <strong>Instagram testers</strong> (App roles → Roles); each tester accepts the invitation in Instagram → Settings → Website permissions / Apps and websites.</li>
 </ol>
-<p>Tokens last 60 days; Queuezen refreshes them automatically about 15 days before they expire. Media is passed by public URL only. The Test button checks the format of the ID (digits) and secret (32 hexadecimal characters); connect a tester account to complete the check.</p>
+<p>Tokens last 60 days; Growth Hub refreshes them automatically about 15 days before they expire. Media is passed by public URL only. The Test button checks the format of the ID (digits) and secret (32 hexadecimal characters); connect a tester account to complete the check.</p>
 
 <h3 id="p-threads">Threads</h3>
 <p><strong>Permissions:</strong> <code>threads_basic</code>, <code>threads_content_publish</code>, <code>threads_manage_replies</code>, <code>threads_manage_insights</code>, <code>threads_delete</code>.</p>
@@ -727,31 +727,31 @@ https://social.example.com/api/oauth/mastodon/callback   (registered automatical
 <p>Any Threads profile works, personal ones included. Posts: text up to 500 characters (at most 5 links), images and videos (carousel 2–20), topic tag, reply control, threads of up to 20 parts and a first reply. Threads allows <strong>250 posts per profile in 24 hours</strong>. Tokens last 60 days and are refreshed automatically.</p>
 
 <h3 id="p-meta-review">Meta: testing, App Review, Business Verification and going live</h3>
-<p><strong>Right away</strong> (Standard Access, app in development): Facebook Pages and Instagram accounts of people who have a <strong>role on the app</strong> (Admin, Developer or Tester; Instagram/Threads testers for those logins) can connect and publish. That's enough to run Queuezen for your own brands and to record the review screencasts. <strong>Customers' accounts</strong> need Advanced Access, which needs:</p>
+<p><strong>Right away</strong> (Standard Access, app in development): Facebook Pages and Instagram accounts of people who have a <strong>role on the app</strong> (Admin, Developer or Tester; Instagram/Threads testers for those logins) can connect and publish. That's enough to run Growth Hub for your own brands and to record the review screencasts. <strong>Customers' accounts</strong> need Advanced Access, which needs:</p>
 <ol class="steps">
   <li><strong>Business Verification</strong> (Meta Business Suite → Settings → Business info / Security center). Meta checks that your business is real: legal name, address and phone matching official documents (registration certificate, tax or utility document), a website on a domain you control, and often a domain verification. Takes from a day to a few weeks. Use exactly the same legal name everywhere.</li>
-  <li><strong>App Review</strong> (App dashboard → Review → App Review): request <strong>Advanced Access</strong> for every permission listed above that you use. For each permission, describe how Queuezen uses it and upload a <strong>screencast</strong>.</li>
+  <li><strong>App Review</strong> (App dashboard → Review → App Review): request <strong>Advanced Access</strong> for every permission listed above that you use. For each permission, describe how Growth Hub uses it and upload a <strong>screencast</strong>.</li>
   <li><strong>Publish the app</strong> (switch to <em>Live</em>) after approval. Live mode requires the privacy policy URL, data deletion URL, icon and category.</li>
 </ol>
 <div class="box">
   <h4>Screencast checklist (one video per permission, or one video showing each permission clearly)</h4>
   <ol>
-    <li>Start logged out. Show your site's address in the browser bar and sign in to Queuezen.</li>
+    <li>Start logged out. Show your site's address in the browser bar and sign in to Growth Hub.</li>
     <li>Open <strong>Channels → Connect → Facebook</strong> (or Instagram / Threads). Show the Meta consent dialog with your app's name and the permissions, and choose the Page / account (<code>pages_show_list</code>, <code>instagram_basic</code>, <code>threads_basic</code>).</li>
     <li>Open the <strong>composer</strong>, write a post with an image, add a first comment, and click <strong>Post now</strong> (<code>pages_manage_posts</code>, <code>instagram_content_publish</code>, <code>threads_content_publish</code>). For <code>publish_video</code>, publish a video or Reel.</li>
     <li>Open the published post on Facebook / Instagram / Threads in a new tab and show the post <strong>and the first comment</strong> (<code>pages_manage_engagement</code>, <code>instagram_manage_comments</code>, <code>threads_manage_replies</code>).</li>
-    <li>Open <strong>Analytics</strong> in Queuezen and show the post's numbers (<code>read_insights</code>, <code>pages_read_engagement</code>, <code>instagram_manage_insights</code>, <code>threads_manage_insights</code>; run <em>Run jobs now</em> in Admin → System first so metrics are fetched).</li>
-    <li>For <code>threads_delete</code>: open the post in Queuezen and click <strong>Delete on network</strong>, then show it is gone.</li>
+    <li>Open <strong>Analytics</strong> in Growth Hub and show the post's numbers (<code>read_insights</code>, <code>pages_read_engagement</code>, <code>instagram_manage_insights</code>, <code>threads_manage_insights</code>; run <em>Run jobs now</em> in Admin → System first so metrics are fetched).</li>
+    <li>For <code>threads_delete</code>: open the post in Growth Hub and click <strong>Delete on network</strong>, then show it is gone.</li>
     <li>Use English for the interface (or add captions), no music needed, keep each video short (2–4 minutes). Say in the notes where each permission is used.</li>
   </ol>
   <h4>Reviewer instructions</h4>
   <ul>
-    <li>Give the reviewers a <strong>test login</strong> on your Queuezen site (an account with a plan that includes the network) and short step-by-step instructions (“Sign in at …, open Channels, click Connect Facebook…”).</li>
+    <li>Give the reviewers a <strong>test login</strong> on your Growth Hub site (an account with a plan that includes the network) and short step-by-step instructions (“Sign in at …, open Channels, click Connect Facebook…”).</li>
     <li>Make sure your site is reachable, HTTPS works, the scheduler runs and the app's Test button is green during the review.</li>
     <li>Common rejection reasons: a permission isn't visible in the screencast, the privacy policy doesn't explain the data you get from Meta, the data deletion URL doesn't answer, or the reviewer couldn't sign in. Fix and resubmit; you don't need a new app.</li>
   </ul>
 </div>
-<div class="note">Meta changes field names and dashboards often (Insights “impressions” were replaced by “views” in 2025). Queuezen uses Graph API v26.0; when Meta announces the end of a version, update Queuezen.</div>
+<div class="note">Meta changes field names and dashboards often (Insights “impressions” were replaced by “views” in 2025). Growth Hub uses Graph API v26.0; when Meta announces the end of a version, update Growth Hub.</div>
 
 <h3 id="p-x">X (Twitter)</h3>
 <p><strong>Scopes:</strong> <code>tweet.read</code>, <code>tweet.write</code>, <code>users.read</code>, <code>media.write</code>, <code>offline.access</code>. OAuth 2.0 with PKCE.</p>
@@ -770,7 +770,7 @@ https://social.example.com/api/oauth/mastodon/callback   (registered automatical
     <li>When credits run out, X answers <code>402</code>: the post fails at once with “X API credits: …” (no pointless retries). Buy credits, then click <em>Retry</em> on the post.</li>
   </ul>
 </div>
-<p>Access tokens last 2 hours; refresh tokens are single-use and rotate: Queuezen refreshes them in the background (token-refresh job) and right before publishing, and saves the new pair at once. X allows 100 posts per 15 minutes per account and 10,000 per day per app. Without the <code>media.write</code> scope uploads fail with 403: customers who connected before you changed scopes must reconnect.</p>
+<p>Access tokens last 2 hours; refresh tokens are single-use and rotate: Growth Hub refreshes them in the background (token-refresh job) and right before publishing, and saves the new pair at once. X allows 100 posts per 15 minutes per account and 10,000 per day per app. Without the <code>media.write</code> scope uploads fail with 403: customers who connected before you changed scopes must reconnect.</p>
 
 <h3 id="p-linkedin">LinkedIn (personal profiles)</h3>
 <p><strong>Scopes:</strong> <code>openid</code>, <code>profile</code>, <code>w_member_social</code>.</p>
@@ -779,7 +779,7 @@ https://social.example.com/api/oauth/mastodon/callback   (registered automatical
   <li>On the <strong>Products</strong> tab add <strong>Share on LinkedIn</strong> and <strong>Sign In with LinkedIn using OpenID Connect</strong>. Both are self-serve: no review.</li>
   <li>On the <strong>Auth</strong> tab add the redirect URL <code>https://social.example.com/api/oauth/linkedin/callback</code>.</li>
   <li>Copy the <strong>Client ID</strong> and <strong>Primary Client Secret</strong> into Admin → Platforms → LinkedIn, save and press <strong>Test</strong>.</li>
-  <li><em>LinkedIn-Version</em> (optional): leave empty to use the version this release was tested with (<code>202610</code>). LinkedIn retires each monthly version about a year after its release; if posts start failing with a version error, enter a newer version (<code>YYYYMM</code>) here or update Queuezen.</li>
+  <li><em>LinkedIn-Version</em> (optional): leave empty to use the version this release was tested with (<code>202610</code>). LinkedIn retires each monthly version about a year after its release; if posts start failing with a version error, enter a newer version (<code>YYYYMM</code>) here or update Growth Hub.</li>
 </ol>
 <div class="warn"><strong>LinkedIn tokens last 60 days and can't be refreshed</strong> for personal profiles (refresh tokens are only for approved LinkedIn partners). Seven days before the end, the workspace gets a <em>channel_expiring</em> notification (“must be reconnected within N days”; emailed to the owner when no notification channel receives it) and the channel shows <em>Expires soon</em>; at the end the channel is marked <em>expired</em> and its posts wait with “needs reconnect”. Customers click <strong>Reconnect</strong> on the Channels page: their scheduled posts continue. Tell your customers about this 60-day rhythm.</div>
 <p>Posts: text up to 3,000 characters, up to 20 images, or one video (MP4, 3 s–30 min, ≤ 500 MB, uploaded in 4 MB parts), and link cards with the title, description and image you enter in the composer (LinkedIn doesn't read the page itself). LinkedIn's API gives <strong>no analytics for personal profile posts</strong>. <strong>Company Pages</strong> need LinkedIn's Community Management API on a separate app (registered companies only): planned for v1.1.</p>
@@ -787,7 +787,7 @@ https://social.example.com/api/oauth/mastodon/callback   (registered automatical
 <h3 id="p-youtube">YouTube (videos and Shorts)</h3>
 <p><strong>Scopes:</strong> <code>https://www.googleapis.com/auth/youtube.upload</code>, <code>https://www.googleapis.com/auth/youtube.readonly</code>.</p>
 <ol class="steps">
-  <li>At <a href="https://console.cloud.google.com/">console.cloud.google.com</a> create a project (e.g. “Queuezen”) and enable <strong>YouTube Data API v3</strong> (APIs &amp; Services → Library).</li>
+  <li>At <a href="https://console.cloud.google.com/">console.cloud.google.com</a> create a project (e.g. “Growth Hub”) and enable <strong>YouTube Data API v3</strong> (APIs &amp; Services → Library).</li>
   <li>Configure the <strong>OAuth consent screen</strong> (Google Auth Platform → Branding / Audience / Data access): user type <strong>External</strong>, app name, support email, logo, home page <code>https://social.example.com</code>, privacy policy and terms links, your domain under <em>Authorized domains</em>, and the two scopes above.</li>
   <li>Create an <strong>OAuth client ID</strong> of type <strong>Web application</strong> (Credentials → Create credentials) with the authorized redirect URI <code>https://social.example.com/api/oauth/youtube/callback</code>.</li>
   <li>Copy the <strong>Client ID</strong> (<code>….apps.googleusercontent.com</code>) and <strong>Client secret</strong> into Admin → Platforms → YouTube, save and press <strong>Test</strong>.</li>
@@ -802,31 +802,31 @@ https://social.example.com/api/oauth/mastodon/callback   (registered automatical
   </ul>
 </div>
 <div class="warn"><strong>Quota is shared by all your customers.</strong> Since 1 June 2026 a Cloud project may upload <strong>100 videos per day</strong> (its own bucket), and other calls share the default <strong>10,000 quota units per day</strong> (a custom thumbnail costs 50 units, reading statistics 1 unit per request). Admin → Platforms → YouTube shows today's uploads and units. When the quota is used up, uploads wait and are retried after 3 hours. Request more with the <a href="https://support.google.com/youtube/contact/yt_api_form">Audit &amp; Quota Extension form</a>.</div>
-<p>In the composer, the post text becomes the video description and a <strong>title</strong> is required (≤ 100 characters); options: privacy (public, unlisted, private), tags, category, made for kids, notify subscribers and a custom thumbnail from the library (needs a verified YouTube account). Vertical or square videos up to 3 minutes are classified as <strong>Shorts</strong> by YouTube automatically. Videos longer than 15 minutes need a verified YouTube account. Uploads are resumable in 8 MB parts: a long upload continues on the next tick. Deleting a video from Queuezen isn't possible (it would need the full YouTube scope); delete it in YouTube Studio.</p>
+<p>In the composer, the post text becomes the video description and a <strong>title</strong> is required (≤ 100 characters); options: privacy (public, unlisted, private), tags, category, made for kids, notify subscribers and a custom thumbnail from the library (needs a verified YouTube account). Vertical or square videos up to 3 minutes are classified as <strong>Shorts</strong> by YouTube automatically. Videos longer than 15 minutes need a verified YouTube account. Uploads are resumable in 8 MB parts: a long upload continues on the next tick. Deleting a video from Growth Hub isn't possible (it would need the full YouTube scope); delete it in YouTube Studio.</p>
 
 <h3 id="p-bluesky">Bluesky</h3>
 <p>No developer app and no review. Customers connect with their <strong>handle</strong> and an <strong>app password</strong>:</p>
 <ol class="steps">
-  <li>In Bluesky: <strong>Settings → Privacy and security → App passwords → Add app password</strong>. Name it (e.g. “Queuezen”) and copy the password (<code>xxxx-xxxx-xxxx-xxxx</code>).</li>
-  <li>In Queuezen: Channels → Connect → Bluesky, enter the handle (<code>you.bsky.social</code> or a custom domain handle) and the app password.</li>
+  <li>In Bluesky: <strong>Settings → Privacy and security → App passwords → Add app password</strong>. Name it (e.g. “Growth Hub”) and copy the password (<code>xxxx-xxxx-xxxx-xxxx</code>).</li>
+  <li>In Growth Hub: Channels → Connect → Bluesky, enter the handle (<code>you.bsky.social</code> or a custom domain handle) and the app password.</li>
 </ol>
-<p>Queuezen refuses the normal account password, stores the app password encrypted, and keeps the Bluesky session (Bluesky limits new sign-ins to 30 per 5 minutes and 300 per day). The user can revoke the app password at any time. Posts: 300 graphemes, up to 4 images (≤ 2 MB each, alt text supported) or one video (≤ 300 MB, 10 min), link cards built from the composer's card fields, threads, first reply and language tags. Accounts hosted by Bluesky (signing in through <code>bsky.social</code>) are supported; atproto OAuth and self-hosted servers are planned.</p>
+<p>Growth Hub refuses the normal account password, stores the app password encrypted, and keeps the Bluesky session (Bluesky limits new sign-ins to 30 per 5 minutes and 300 per day). The user can revoke the app password at any time. Posts: 300 graphemes, up to 4 images (≤ 2 MB each, alt text supported) or one video (≤ 300 MB, 10 min), link cards built from the composer's card fields, threads, first reply and language tags. Accounts hosted by Bluesky (signing in through <code>bsky.social</code>) are supported; atproto OAuth and self-hosted servers are planned.</p>
 
 <h3 id="p-mastodon">Mastodon</h3>
-<p>No developer app: customers enter their server (e.g. <code>mastodon.social</code>), Queuezen <strong>registers an app on that server automatically</strong> the first time (stored per server, secret encrypted) and sends them to the server's own sign-in. Scopes: <code>write:statuses</code>, <code>write:media</code>, <code>read:statuses</code>, <code>profile</code>. Tokens never expire. Limits are per server: 500 characters and 4 media by default; URLs count as 23 characters and <code>@user@domain</code> counts as <code>@user</code>. Options: visibility (public, quiet public, followers only, mentioned people only), content warning and language. Mastodon supports an idempotency key, so a retry doesn't create a duplicate. Ask your customers to respect their server's rules about automated posting.</p>
+<p>No developer app: customers enter their server (e.g. <code>mastodon.social</code>), Growth Hub <strong>registers an app on that server automatically</strong> the first time (stored per server, secret encrypted) and sends them to the server's own sign-in. Scopes: <code>write:statuses</code>, <code>write:media</code>, <code>read:statuses</code>, <code>profile</code>. Tokens never expire. Limits are per server: 500 characters and 4 media by default; URLs count as 23 characters and <code>@user@domain</code> counts as <code>@user</code>. Options: visibility (public, quiet public, followers only, mentioned people only), content warning and language. Mastodon supports an idempotency key, so a retry doesn't create a duplicate. Ask your customers to respect their server's rules about automated posting.</p>
 
 <h3 id="p-telegram">Telegram (channels and groups)</h3>
 <ol class="steps">
   <li>In Telegram, open <a href="https://t.me/BotFather">@BotFather</a>, send <code>/newbot</code>, choose a name and a username ending in <code>bot</code>, and copy the <strong>bot token</strong> (<code>123456789:AA…</code>).</li>
   <li>Open the channel → <strong>Administrators → Add administrator</strong> → search the bot → allow <strong>Post messages</strong> (and <em>Delete messages</em> if you want “Delete on network”). For a group, add the bot as a member (or admin).</li>
-  <li>In Queuezen: Channels → Connect → Telegram, paste the token and the channel's <code>@username</code>. For a private channel, use its numeric id (<code>-100…</code>): forward a channel message to a bot such as @userinfobot, or open the channel in Telegram Web and read the id from the address.</li>
+  <li>In Growth Hub: Channels → Connect → Telegram, paste the token and the channel's <code>@username</code>. For a private channel, use its numeric id (<code>-100…</code>): forward a channel message to a bot such as @userinfobot, or open the channel in Telegram Web and read the id from the address.</li>
 </ol>
-<p>Queuezen checks that the bot can post before saving. Bot tokens never expire. Text up to 4,096 characters; with media the caption is limited to 1,024 (longer text is sent as a separate message); albums of 2–10 photos/videos; options “send silently” and “no link preview”. Telegram allows about one message per second per chat. The Bot API offers no view counts, so there are no analytics.</p>
+<p>Growth Hub checks that the bot can post before saving. Bot tokens never expire. Text up to 4,096 characters; with media the caption is limited to 1,024 (longer text is sent as a separate message); albums of 2–10 photos/videos; options “send silently” and “no link preview”. Telegram allows about one message per second per chat. The Bot API offers no view counts, so there are no analytics.</p>
 
 <h3 id="p-discord">Discord</h3>
 <ol class="steps">
   <li>In Discord: <strong>Channel settings → Integrations → Webhooks → New webhook</strong>, choose the channel, optionally a name and avatar, then <strong>Copy webhook URL</strong>.</li>
-  <li>In Queuezen: Channels → Connect → Discord, paste the URL (<code>https://discord.com/api/webhooks/…</code>).</li>
+  <li>In Growth Hub: Channels → Connect → Discord, paste the URL (<code>https://discord.com/api/webhooks/…</code>).</li>
 </ol>
 <p>The webhook URL is the secret: it is stored encrypted and never expires (until it is deleted in Discord). Messages up to 2,000 characters with up to 10 files of at most <strong>10 MB each</strong> (Discord's upload limit for webhooks on servers without boosts; the composer flags larger files as a problem). Options: the name and avatar shown, and a <strong>thread name</strong>, which <strong>forum channels require</strong>. No analytics.</p>
 
@@ -875,7 +875,7 @@ https://social.example.com/api/oauth/mastodon/callback   (registered automatical
 </ul>
 
 <h3 id="g-channels">Connecting channels</h3>
-<p><strong>Channels → Connect</strong> shows the networks the administrator has set up. OAuth networks open the network's consent screen and return to Queuezen; when the network shares several accounts (Facebook Pages, Instagram accounts), you pick which ones to add. Bluesky, Telegram and Discord show a short form; Mastodon asks for the server first. See <a href="#platforms">Platform setup guides</a> for what each network needs from the user (Instagram Business/Creator account, Telegram bot as admin, Bluesky app password…).</p>
+<p><strong>Channels → Connect</strong> shows the networks the administrator has set up. OAuth networks open the network's consent screen and return to Growth Hub; when the network shares several accounts (Facebook Pages, Instagram accounts), you pick which ones to add. Bluesky, Telegram and Discord show a short form; Mastodon asks for the server first. See <a href="#platforms">Platform setup guides</a> for what each network needs from the user (Instagram Business/Creator account, Telegram bot as admin, Bluesky app password…).</p>
 <ul>
   <li>Each channel card shows its status: <em>active</em>, <em>expired</em> (the token expired or was revoked: click <strong>Reconnect</strong>; scheduled posts wait and continue afterwards), <em>error</em> (the last test or post failed for another reason) or <em>disconnected</em>. LinkedIn channels show when their 60-day access ends, and <em>Expires soon</em> from 7 days before (the Overview page lists them too).</li>
   <li><strong>Test</strong> checks the connection and refreshes the profile. <strong>Disconnect</strong> deletes the stored tokens, cancels the channel's scheduled publications (their monthly quota is given back) and, where the network allows it, revokes access at the network; published posts stay on the network and in the history. A scheduled or waiting post that is left without any channel goes back to <em>draft</em>, so its author can pick other channels.</li>
@@ -919,7 +919,7 @@ https://social.example.com/api/oauth/mastodon/callback   (registered automatical
 </ul>
 
 <h3 id="g-posts">Posts, statuses, retries and failure reasons</h3>
-<p><strong>Posts</strong> has tabs <em>Scheduled</em>, <em>Drafts</em>, <em>Approval</em>, <em>Published</em> and <em>Failed</em>, filters by channel and label, and bulk actions (reschedule, retry failed, delete). <strong>Delete</strong> removes posts from Queuezen only; posts already published stay on the networks.</p>
+<p><strong>Posts</strong> has tabs <em>Scheduled</em>, <em>Drafts</em>, <em>Approval</em>, <em>Published</em> and <em>Failed</em>, filters by channel and label, and bulk actions (reschedule, retry failed, delete). <strong>Delete</strong> removes posts from Growth Hub only; posts already published stay on the networks.</p>
 <table>
   <tr><th>Post status</th><th>Meaning</th></tr>
   <tr><td><code>draft</code></td><td>Not scheduled yet (also posts sent back by an approver).</td></tr>
@@ -936,12 +936,12 @@ https://social.example.com/api/oauth/mastodon/callback   (registered automatical
 <ol>
   <li>When a post is due, the engine <strong>claims</strong> each of its channel publications with a database update that only one process can win, and holds a 3-minute <em>lease</em> (renewed during long uploads). Two ticks, a cron call and “Post now” can never publish the same publication twice.</li>
   <li>Before every irreversible step (upload done, Instagram container created, X media id, YouTube upload session, post sent) the driver <strong>saves its progress</strong>. A run that times out or crashes resumes from there instead of uploading again.</li>
-  <li>Before any retry, Queuezen first <strong>looks on the network</strong> for the post the earlier attempt may have created (X, LinkedIn and Facebook have no idempotency key; Mastodon has one); if it exists, the publication is marked published without posting again.</li>
-  <li>If that lookup itself fails on any network (the network doesn't answer), Queuezen doesn't post blindly: it waits <strong>2 minutes</strong> and checks again (“Couldn't check whether an earlier attempt already published this post. Checking again shortly.”). After <strong>3 failed checks</strong> (two waits) it publishes anyway rather than losing the post, and the publication is flagged as a <strong>possible duplicate</strong> on the post page (“… it may appear twice on the network”): look at the account and delete the extra copy if there is one.</li>
+  <li>Before any retry, Growth Hub first <strong>looks on the network</strong> for the post the earlier attempt may have created (X, LinkedIn and Facebook have no idempotency key; Mastodon has one); if it exists, the publication is marked published without posting again.</li>
+  <li>If that lookup itself fails on any network (the network doesn't answer), Growth Hub doesn't post blindly: it waits <strong>2 minutes</strong> and checks again (“Couldn't check whether an earlier attempt already published this post. Checking again shortly.”). After <strong>3 failed checks</strong> (two waits) it publishes anyway rather than losing the post, and the publication is flagged as a <strong>possible duplicate</strong> on the post page (“… it may appear twice on the network”): look at the account and delete the extra copy if there is one.</li>
 </ol>
 <h4>Retries and failure reasons</h4>
 <table>
-  <tr><th>Kind of error</th><th>Examples</th><th>What Queuezen does</th></tr>
+  <tr><th>Kind of error</th><th>Examples</th><th>What Growth Hub does</th></tr>
   <tr><td>Temporary (network, server error, unknown)</td><td>Timeout, HTTP 5xx</td><td>Retries after 1, 5, 15, then 60 minutes; gives up after <strong>5 attempts</strong> (“… gave up after 5 attempts”).</td></tr>
   <tr><td>Rate limit</td><td>HTTP 429, Meta codes 4/17/32/613, Instagram's 24-hour limit</td><td>Retries after the time the network asks for (<code>Retry-After</code>, up to 24 hours).</td></tr>
   <tr><td>Per-account limit</td><td>Instagram 100 posts / 24 h, Threads 250 / 24 h, X 100 / 15 min</td><td>Waits until the window resets (“waiting for the limit to reset”), without using an attempt.</td></tr>
@@ -1028,7 +1028,7 @@ https://social.example.com/api/oauth/mastodon/callback   (registered automatical
 
 <h3 id="g-analytics">Analytics</h3>
 <p><strong>Analytics</strong> shows the last 7, 30 or 90 days, for all channels or one: posts published, posts measured, engagements (likes + comments + shares + saves + quotes), views, engagement rate (engagements ÷ views), link clicks from short links, a daily chart, results per channel, the <strong>top posts</strong> and the <strong>best times to post</strong>. <strong>Export CSV</strong> downloads the publications with their metrics.</p>
-<p>Numbers come from the networks and are fetched by the <code>metrics</code> job: hourly during a post's first day, then daily until it is 30 days old (setting). Only posts published through Queuezen are measured.</p>
+<p>Numbers come from the networks and are fetched by the <code>metrics</code> job: hourly during a post's first day, then daily until it is 30 days old (setting). Only posts published through Growth Hub are measured.</p>
 <table>
   <tr><th>Network</th><th>Metrics</th></tr>
   <tr><td>Facebook</td><td>views, likes, comments, shares, clicks (Meta replaced “impressions” with “views” in 2025)</td></tr>
@@ -1057,9 +1057,9 @@ https://social.example.com/api/oauth/mastodon/callback   (registered automatical
 <p>Events: <code>post_failed</code>, <code>post_published</code> (off by default: it's noisy), <code>approval_requested</code>, <code>approval_decided</code>, <code>channel_expiring</code> (LinkedIn's 60-day end), <code>channel_disconnected</code> (a token was revoked or expired), <code>rss_failed</code>, <code>quota_warning</code> (80% of the monthly posts, X posts or channels used) and <code>quota_reached</code>. Quota notices go to the owner at most once per kind and level per month. Every delivery is logged for 90 days.</p>
 <pre><code>POST https://your-endpoint.example
 Content-Type: application/json
-X-Queuezen-Event: post_failed
-X-Queuezen-Delivery: 5f0c…        (unique per delivery)
-X-Queuezen-Signature: sha256=…    (HMAC-SHA256 of the raw body with the channel's secret)
+X-GrowthHub-Event: post_failed
+X-GrowthHub-Delivery: 5f0c…        (unique per delivery)
+X-GrowthHub-Signature: sha256=…    (HMAC-SHA256 of the raw body with the channel's secret)
 
 {
   "event": "post_failed",
@@ -1072,7 +1072,7 @@ X-Queuezen-Signature: sha256=…    (HMAC-SHA256 of the raw body with the channe
 }</code></pre>
 <p>Like the REST API, the payload uses <strong>snake_case</strong> keys, also inside <code>data</code> (for example <code>expires_at</code> on <code>channel_expiring</code>, <code>comment</code> on <code>approval_decided</code>).</p>
 <p>Verify the signature by computing <code>sha256=</code> + the hex HMAC-SHA256 of the raw request body with your secret. Webhooks to private or local addresses are refused unless the server sets <code>ALLOW_PRIVATE_WEBHOOKS=1</code>.</p>
-<p><strong>Email fallback:</strong> <code>post_failed</code>, <code>channel_expiring</code> and <code>channel_disconnected</code> must not go unnoticed, so when none of the workspace's active notification channels receives the event (for example because none has been set up yet), Queuezen emails it to the <strong>workspace owner's account address</strong> instead (needs SMTP; logged like any delivery). The other events are only sent to the channels that subscribe to them.</p>
+<p><strong>Email fallback:</strong> <code>post_failed</code>, <code>channel_expiring</code> and <code>channel_disconnected</code> must not go unnoticed, so when none of the workspace's active notification channels receives the event (for example because none has been set up yet), Growth Hub emails it to the <strong>workspace owner's account address</strong> instead (needs SMTP; logged like any delivery). The other events are only sent to the channels that subscribe to them.</p>
 
 <!-- ───────────────────────────── REST API ───────────────────────────── -->
 <h2 id="api">REST API</h2>
@@ -1089,7 +1089,7 @@ X-Queuezen-Signature: sha256=…    (HMAC-SHA256 of the raw body with the channe
   <tr><td><code>POST /api/v1/posts</code></td><td>Create a post (see below). <code>201</code> with <code>{ post }</code>.</td></tr>
   <tr><td><code>GET /api/v1/posts/{id}</code></td><td>One post with its publications per channel (status, permalink, published time, error).</td></tr>
   <tr><td><code>PATCH /api/v1/posts/{id}</code></td><td>Change any of: <code>text</code> / <code>content</code>, <code>overrides</code>, <code>channel_ids</code>, <code>labels</code>, <code>scheduled_at</code>, <code>mode</code>, <code>is_evergreen</code>. Missing fields keep their values; the post keeps its state unless you send <code>mode</code>. <code>409</code> while publishing or published.</td></tr>
-  <tr><td><code>DELETE /api/v1/posts/{id}</code></td><td>Removes the post from Queuezen (<code>204</code>); published posts stay on the networks. <code>409</code> while it is publishing.</td></tr>
+  <tr><td><code>DELETE /api/v1/posts/{id}</code></td><td>Removes the post from Growth Hub (<code>204</code>); published posts stay on the networks. <code>409</code> while it is publishing.</td></tr>
   <tr><td><code>POST /api/v1/posts/{id}/approve</code></td><td><code>{ "comment": "…" }</code> (optional). The key's member must be an approver, admin or owner. The post becomes <code>scheduled</code> (future date) or <code>approved</code>.</td></tr>
   <tr><td><code>POST /api/v1/posts/{id}/reject</code></td><td><code>{ "comment": "…" }</code> (required). Sends the post back to draft.</td></tr>
   <tr><td><code>GET /api/v1/media</code></td><td>The media library (<code>limit</code>, <code>offset</code>). Answer: <code>{ media, total, limit, offset }</code>; each item has <code>id</code>, <code>kind</code>, <code>mime</code>, <code>size</code>, <code>width</code>, <code>height</code>, <code>duration</code>, <code>alt_text</code>, <code>url</code>, <code>filename</code>, <code>folder_id</code> and <code>created_at</code> (<code>kind</code>: <code>image</code>, <code>gif</code> or <code>video</code>; <code>size</code> in bytes, <code>duration</code> in seconds).</td></tr>
@@ -1220,7 +1220,7 @@ curl -X POST https://social.example.com/api/v1/media/complete -H "Authorization:
   <tr><td>General</td><td>Site name, tagline, <strong>Site URL</strong>, contact email, logo (light and dark), favicon, footer text, copyright line, blog on/off.</td></tr>
   <tr><td>Appearance</td><td>Brand colour (default indigo <code>#4338ca</code>), default theme (light/dark/follow the device), home page headline and introduction, benefits strip.</td></tr>
   <tr><td>SEO</td><td>Home title and description, title separator, social image, Google/Bing verification, extra robots.txt rules.</td></tr>
-  <tr><td><strong>Scheduler</strong></td><td><em>Run background jobs on visits</em> (<a href="#sched-lazy">lazy mode</a>, default on), <em>Branding text</em> (default “Powered by Queuezen”, shown on approval links and notification emails; empty = never shown) and <em>Branding link</em>.</td></tr>
+  <tr><td><strong>Scheduler</strong></td><td><em>Run background jobs on visits</em> (<a href="#sched-lazy">lazy mode</a>, default on), <em>Branding text</em> (default “Powered by Growth Hub”, shown on approval links and notification emails; empty = never shown) and <em>Branding link</em>.</td></tr>
   <tr><td><strong>AI</strong></td><td>The AI provider (see <a href="#ai">AI assistant</a>).</td></tr>
   <tr><td><strong>Automation</strong></td><td>RSS, recycling and analytics limits (see <a href="#automation">Automation settings</a>).</td></tr>
   <tr><td><strong>Media storage</strong></td><td>Local / S3-compatible / Vercel Blob, size limits, test (see <a href="#media">Media storage</a>).</td></tr>
@@ -1310,7 +1310,7 @@ curl -X POST https://social.example.com/api/v1/media/complete -H "Authorization:
 <h2 id="compliance">Privacy and platform compliance</h2>
 <div class="warn"><p><strong>Not legal advice.</strong> You run the platform, so you are responsible for your privacy policy, terms, data processing agreements with customers and compliance with each network's developer terms. The default Privacy policy (<code>/p/privacy-policy</code>) and Terms of service (<code>/p/terms-of-service</code>) describe connected accounts, encrypted tokens, Meta data deletion, approval links, short links and cookies. Add your company details and review them with a lawyer before you submit any app review.</p></div>
 
-<h3>How Queuezen protects connected accounts</h3>
+<h3>How Growth Hub protects connected accounts</h3>
 <ul>
   <li><strong>Tokens are encrypted at rest.</strong> Access and refresh tokens, Bluesky app passwords and sessions, Telegram bot tokens, Discord webhook URLs and Mastodon app secrets are stored with <strong>AES-256-GCM</strong>, with a key derived (HKDF-SHA256) from the <strong>app secret</strong> for each purpose. They are decrypted only inside the publishing engine and the drivers and are <strong>never sent to the browser</strong>, the REST API or notifications.</li>
   <li><strong>OAuth flows</strong> use a signed state bound to the user and workspace, PKCE where the network supports it, and a short-lived encrypted cookie (<code>qz_oauth</code>, 15 minutes). Connections started in one browser can't be finished in another.</li>
@@ -1318,15 +1318,15 @@ curl -X POST https://social.example.com/api/v1/media/complete -H "Authorization:
   <li><strong>Disconnect</strong> deletes a channel's tokens, cancels its scheduled publications and, where the network has an API for it, <strong>revokes</strong> access (X, LinkedIn, YouTube, Mastodon, Bluesky session). For Facebook, Instagram and Threads the person can also remove the app in their Meta settings; Discord webhooks and Telegram bots are removed in those apps.</li>
 </ul>
 <h4>The app secret (<code>APP_SECRET</code>)</h4>
-<p>Queuezen takes the secret from, in order: the environment variable <code>APP_SECRET</code> (at least 16 characters); <code>appSecret</code> in <code>storage/config.json</code> (generated on first use); an <code>app_secret</code> row in the database when that file can't be written.</p>
+<p>Growth Hub takes the secret from, in order: the environment variable <code>APP_SECRET</code> (at least 16 characters); <code>appSecret</code> in <code>storage/config.json</code> (generated on first use); an <code>app_secret</code> row in the database when that file can't be written.</p>
 <div class="warn"><p><strong>Set <code>APP_SECRET</code> yourself</strong> (e.g. <code>openssl rand -hex 32</code>) on Vercel and other serverless hosts, and whenever several servers or containers run the app. <strong>Never change or lose it</strong> once customers have connected channels: tokens encrypted with another secret can't be read, the channels show <em>expired</em> (“The channel has no access token: reconnect it.”) and every customer must reconnect every channel. Back up <code>storage/config.json</code> (or your <code>APP_SECRET</code>) together with the database.</p></div>
 
 <h3>Data deletion</h3>
 <ul>
-  <li><strong>Meta deauthorize (uninstall) callback</strong> <code>https://social.example.com/api/meta/deauthorize</code>: when a person removes your app from their Facebook, Instagram or Threads settings, Meta POSTs a <code>signed_request</code>. Queuezen verifies it with your Meta, Instagram or Threads app secret (an invalid signature gets <code>400</code>) and <strong>disconnects that person's channels</strong>: tokens deleted, scheduled publications cancelled. Their profile data stays until a data deletion request.</li>
-  <li><strong>Meta data deletion callback</strong> <code>https://social.example.com/api/meta/data-deletion</code>: when a person asks for their data to be deleted, Meta sends a signed request the same way. Queuezen disconnects that person's channels, deletes their tokens and profile data (the channel is renamed “Deleted account”), and answers with a <strong>confirmation code</strong> and a status page (<code>…/api/meta/data-deletion?code=…</code>) as Meta requires.</li>
+  <li><strong>Meta deauthorize (uninstall) callback</strong> <code>https://social.example.com/api/meta/deauthorize</code>: when a person removes your app from their Facebook, Instagram or Threads settings, Meta POSTs a <code>signed_request</code>. Growth Hub verifies it with your Meta, Instagram or Threads app secret (an invalid signature gets <code>400</code>) and <strong>disconnects that person's channels</strong>: tokens deleted, scheduled publications cancelled. Their profile data stays until a data deletion request.</li>
+  <li><strong>Meta data deletion callback</strong> <code>https://social.example.com/api/meta/data-deletion</code>: when a person asks for their data to be deleted, Meta sends a signed request the same way. Growth Hub disconnects that person's channels, deletes their tokens and profile data (the channel is renamed “Deleted account”), and answers with a <strong>confirmation code</strong> and a status page (<code>…/api/meta/data-deletion?code=…</code>) as Meta requires.</li>
   <li>Customers delete posts, media, channels and workspaces themselves; deleting a workspace (owner only, <a href="#g-settings">Settings → Delete workspace</a>) removes its media files from storage. You delete accounts in Admin → Users (payments are kept for accounting). Handle other deletion requests the same way and confirm them within the time your law requires.</li>
-  <li>Analytics are only fetched for posts published through Queuezen. Short links store daily click counters only (no IP, cookie or user agent).</li>
+  <li>Analytics are only fetched for posts published through Growth Hub. Short links store daily click counters only (no IP, cookie or user agent).</li>
 </ul>
 
 <h3>Each network's developer policies</h3>
@@ -1346,7 +1346,7 @@ curl -X POST https://social.example.com/api/v1/media/complete -H "Authorization:
   <li>Publish accurate privacy and terms pages, answer deletion and access requests, and sign data processing agreements with business customers where required (GDPR and similar laws).</li>
   <li>Make customers agree that they only connect accounts they own or manage and follow each network's rules (the default Terms say so). Disable accounts that spam.</li>
   <li>Watch your costs and quotas: X credits, YouTube's shared upload quota, AI provider costs.</li>
-  <li>Keep Queuezen updated: networks retire API versions (Meta Graph API, LinkedIn monthly versions) and change their rules.</li>
+  <li>Keep Growth Hub updated: networks retire API versions (Meta Graph API, LinkedIn monthly versions) and change their rules.</li>
 </ul>
 <h3>Sub-processors and cookies</h3>
 <table>
@@ -1439,7 +1439,7 @@ curl -X POST https://social.example.com/api/v1/media/complete -H "Authorization:
   <li>For the administrator, <strong>two workspaces</strong>: an <strong>agency</strong> with client brands and a <strong>creator</strong>, with about <strong>12 simulated channels across all networks</strong>; <strong>90 days of published posts with analytics</strong> (so the heatmap and top posts are filled), upcoming scheduled posts in the calendar and queue, a <strong>post waiting for approval</strong>, RSS feeds and recycled evergreen posts.</li>
   <li>The Arabic and Hindi language packs, so visitors can try the language switcher and right-to-left layout.</li>
 </ul>
-<div class="note">Seeding runs only once per database. Keep the <a href="#scheduling">scheduler</a> running so scheduled demo posts get published (to the simulated networks). Our live demo runs exactly like this; its login is <code>demo@queuezen.app</code> / <code>demo12345</code>.</div>
+<div class="note">Seeding runs only once per database. Keep the <a href="#scheduling">scheduler</a> running so scheduled demo posts get published (to the simulated networks). Our live demo runs exactly like this; its login is <code>demo@growth-hub.app</code> / <code>demo12345</code>.</div>
 
 <!-- ───────────────────────────── Update ───────────────────────────── -->
 <h2 id="update">Updating to a new version</h2>
@@ -1460,7 +1460,7 @@ curl -X POST https://social.example.com/api/v1/media/complete -H "Authorization:
   <tr><td><code>SITE_URL</code></td><td>Public address of the platform, used when “Site URL” is empty in the admin panel (redirect URIs, links, local media URLs, cron URL). On Vercel, the production domain is the last fallback.</td></tr>
   <tr><td><code>STORAGE_DIR</code></td><td>Folder for config, the generated app secret, SQLite database and uploads (default <code>storage</code>).</td></tr>
   <tr><td class="wrap"><code>DB_DRIVER</code>, <code>DB_HOST</code>, <code>DB_PORT</code>, <code>DB_NAME</code>, <code>DB_USER</code>, <code>DB_PASSWORD</code>, <code>DB_FILE</code></td><td>Database connection (overrides <code>storage/config.json</code>). <code>DB_DRIVER</code> is <code>mysql</code> or <code>sqlite</code>.</td></tr>
-  <tr><td><code>DATABASE_URL</code></td><td>Alternative to the <code>DB_*</code> variables: <code>mysql://user:password@host:3306/queuezen?ssl=true</code>.</td></tr>
+  <tr><td><code>DATABASE_URL</code></td><td>Alternative to the <code>DB_*</code> variables: <code>mysql://user:password@host:3306/growth-hub?ssl=true</code>.</td></tr>
   <tr><td><code>DB_SSL=true</code></td><td>Connect with TLS (required by most cloud databases).</td></tr>
   <tr><td><code>APP_INSTALLED=true</code></td><td>Skip the installer when the database is configured with environment variables.</td></tr>
   <tr><td class="wrap"><code>ADMIN_EMAIL</code>, <code>ADMIN_PASSWORD</code>, <code>ADMIN_NAME</code></td><td>Create or promote an administrator on start-up (no installer needed). The password needs at least 8 characters.</td></tr>
@@ -1483,7 +1483,7 @@ curl -X POST https://social.example.com/api/v1/media/complete -H "Authorization:
     <li><code>ALLOW_PRIVATE_FEEDS=1</code> lets RSS feeds be read from private and local addresses (intranet feeds, automated tests). Same risk.</li>
     <li><code>QZ_TEST_DRIVER=1</code> replaces every network with a deterministic test driver (end-to-end tests of the engine).</li>
     <li><code>QZ_TEST_METRICS=1</code> returns fake analytics numbers instead of asking the networks.</li>
-    <li><code>QUEUEZEN_TEST_API_OVERRIDES</code> sends requests for given API prefixes to local mock servers, e.g. <code>https://api.telegram.org=http://127.0.0.1:5611/tg</code>. In production it would send your customers' tokens elsewhere.</li>
+    <li><code>GROWTHHUB_TEST_API_OVERRIDES</code> sends requests for given API prefixes to local mock servers, e.g. <code>https://api.telegram.org=http://127.0.0.1:5611/tg</code>. In production it would send your customers' tokens elsewhere.</li>
     <li><code>AI_ANTHROPIC_BASE_URL</code> points the Anthropic provider at a mock server.</li>
     <li><code>NEXT_DIST_DIR</code> sets the build folder (default <code>.next</code>) to run a second development server from the same folder.</li>
   </ul>
@@ -1499,7 +1499,7 @@ curl -X POST https://social.example.com/api/v1/media/complete -H "Authorization:
   <tr><td>“This network isn't set up yet. Ask your administrator.”</td><td>No client ID/secret saved for that network in Admin → Platforms (or only one of them: “Secret missing”).</td></tr>
   <tr><td>“The connection link expired or was opened in another browser.”</td><td>The consent screen took more than 15 minutes, or the flow started in one browser (or app) and finished in another; also happens when the Site URL host differs from the address the user browses (cookies are per host). Start again from the same address.</td></tr>
   <tr><td>“No Facebook Page can be connected.” followed by the reason</td><td>The message says which case it is: a permission was declined or not granted (reconnect and allow it; for Pages of people without a role on the app the permissions need Advanced Access), the profile's role on the Page can't create content (a Page admin gives it Facebook access with the content permission), or no Page was selected in the dialog (reconnect, choose <em>Edit previous settings</em> and tick the Pages). The person connecting needs Facebook access to the Page itself: access only through a Business portfolio does not return a Page token.</td></tr>
-  <tr><td>“Network error reaching graph.facebook.com (CODE): …” (older versions: “Network error: fetch failed”)</td><td>The server could not reach the network's API; the code says why: <code>ENOTFOUND</code>/<code>EAI_AGAIN</code> DNS, <code>ETIMEDOUT</code>/<code>UND_ERR_CONNECT_TIMEOUT</code>/<code>ENETUNREACH</code> outbound HTTPS blocked or broken IPv6 (set <code>QUEUEZEN_IP_FAMILY=4</code>), <code>ECONNREFUSED</code> a firewall or proxy, certificate errors an HTTPS-intercepting proxy (<code>NODE_EXTRA_CA_CERTS</code>). Run <code>npm run diagnose:network</code> on the server: it tests DNS, IPv4/IPv6 and TLS to the Meta hosts and prints the fix. Requests whose connection never opened are retried twice automatically.</td></tr>
+  <tr><td>“Network error reaching graph.facebook.com (CODE): …” (older versions: “Network error: fetch failed”)</td><td>The server could not reach the network's API; the code says why: <code>ENOTFOUND</code>/<code>EAI_AGAIN</code> DNS, <code>ETIMEDOUT</code>/<code>UND_ERR_CONNECT_TIMEOUT</code>/<code>ENETUNREACH</code> outbound HTTPS blocked or broken IPv6 (set <code>GROWTHHUB_IP_FAMILY=4</code>), <code>ECONNREFUSED</code> a firewall or proxy, certificate errors an HTTPS-intercepting proxy (<code>NODE_EXTRA_CA_CERTS</code>). Run <code>npm run diagnose:network</code> on the server: it tests DNS, IPv4/IPv6 and TLS to the Meta hosts and prints the fix. Requests whose connection never opened are retried twice automatically.</td></tr>
   <tr><td>“None of the shared Facebook Pages has an Instagram business or creator account linked.”</td><td>Switch the Instagram account to Business or Creator and link it to the Page, then reconnect, or use Instagram Login (no Page needed).</td></tr>
   <tr><td>Telegram: “Add @yourbot to the channel as an administrator with "Post messages" allowed”</td><td>Add the bot as an administrator of the channel with the <em>Post messages</em> right, then connect again. Private channels need the numeric id (<code>-100…</code>).</td></tr>
   <tr><td>Bluesky: “Use an app password…”</td><td>The normal account password was entered. Create an app password (Settings → Privacy and security → App passwords).</td></tr>
@@ -1512,7 +1512,7 @@ curl -X POST https://social.example.com/api/v1/media/complete -H "Authorization:
   <tr><th>What you see</th><th>Cause and solution</th></tr>
   <tr><td><strong>Posts stay “scheduled” after their time</strong></td><td>No scheduler runs. Admin → System → Scheduler shows <em>Stalled</em> or <em>Never ran</em>: add the <a href="#sched-cron">cron URL every minute</a> or start the worker. Other causes: the channel's queue is <em>paused</em> (Queue page), the channel is <em>expired</em> (reconnect), the workspace's owner is <em>banned</em> (Admin → Users), the post page says “Checking again shortly” (a duplicate check on X, LinkedIn or Facebook failed, see <a href="#g-posts">How publishing works</a>), or the publication is waiting for a per-account limit (the post page says “waiting for the limit to reset”).</td></tr>
   <tr><td><strong>Instagram: “Media download has failed”, “The media couldn't be processed”, “Only photo or video can be accepted as media type”</strong></td><td>Instagram couldn't fetch or accept the file. Check that: the media URL is <strong>public HTTPS</strong> (open it in a private browser window; not <code>localhost</code>, not behind a login, a firewall, Cloudflare bot protection or a private bucket, and no redirects); the image is <strong>JPEG</strong> (PNG and WebP are refused); the ratio is between <strong>4:5 and 1.91:1</strong> and the width 320–1440 px; videos are H.264/AAC MP4 or MOV within the duration limits. With S3/R2, set a public custom domain as <em>Public URL</em>. The composer checks type and ratio before scheduling; download problems only show at publishing time.</td></tr>
-  <tr><td><strong>X: “X API credits: …” (402) or rate limited (429)</strong></td><td>402: your prepaid credits are used up or the spend limit is reached. Buy credits / raise the limit at console.x.com, then <em>Retry</em>; consider lower <em>Posts to X per month</em> in your plans. 429: X's limit (100 posts per 15 minutes per account, 10,000 per day per app) is reached; Queuezen waits until the reset time X sends and retries by itself.</td></tr>
+  <tr><td><strong>X: “X API credits: …” (402) or rate limited (429)</strong></td><td>402: your prepaid credits are used up or the spend limit is reached. Buy credits / raise the limit at console.x.com, then <em>Retry</em>; consider lower <em>Posts to X per month</em> in your plans. 429: X's limit (100 posts per 15 minutes per account, 10,000 per day per app) is reached; Growth Hub waits until the reset time X sends and retries by itself.</td></tr>
   <tr><td><strong>LinkedIn: channel “expired”, posts “needs reconnect”</strong></td><td>LinkedIn access lasts 60 days and can't be renewed automatically. Click <strong>Reconnect</strong> on the channel, then <em>Retry</em> on waiting posts. Customers receive a reminder 7 days before (notification channels, or the owner's email when none is set up, and the channel card).</td></tr>
   <tr><td><strong>YouTube: “YouTube quota: … quotaExceeded / uploadLimitExceeded”</strong></td><td>Your Cloud project used today's shared quota (100 uploads a day, 10,000 units for other calls). Uploads are retried after 3 hours; quotas reset at midnight Pacific time. Request more with the Audit &amp; Quota Extension form. While the consent screen is in <em>Testing</em>, YouTube channels also expire after 7 days.</td></tr>
   <tr><td>“… needs to be reconnected” on many channels at once</td><td>The <code>APP_SECRET</code> changed (or <code>storage/config.json</code> was lost), so stored tokens can't be decrypted. Restore the old secret; otherwise customers must reconnect.</td></tr>
@@ -1522,11 +1522,11 @@ curl -X POST https://social.example.com/api/v1/media/complete -H "Authorization:
   <tr><td>Discord forum channel: post refused</td><td>Forum channels need a thread name: set <em>Forum thread name</em> on the Discord tab of the composer.</td></tr>
 </table>
 <h4>Duplicate post concerns</h4>
-<p>Queuezen is built to never publish a publication twice: each one is claimed by exactly one process with a lease, progress is saved before every irreversible step, and before any retry it first looks on the network for the post an earlier attempt may have created (Mastodon also gets an idempotency key). Running the worker, a cron job and lazy mode together is safe. If you still see a duplicate:</p>
+<p>Growth Hub is built to never publish a publication twice: each one is claimed by exactly one process with a lease, progress is saved before every irreversible step, and before any retry it first looks on the network for the post an earlier attempt may have created (Mastodon also gets an idempotency key). Running the worker, a cron job and lazy mode together is safe. If you still see a duplicate:</p>
 <ul>
   <li>Check that you don't run <strong>two installations</strong> (e.g. a staging copy) on the same database, or two databases with the same channels connected: each would publish the same post.</li>
   <li>Check for two posts with the same content (e.g. a CSV imported twice, an RSS feed added twice, a recycled copy): duplicates created by the user are separate posts.</li>
-  <li>When a network can't be asked whether the post exists (the lookup itself fails), X, LinkedIn and Facebook publications wait 2 minutes and check again; only after 3 failed checks does Queuezen publish anyway, and the publication is then flagged as a <strong>possible duplicate</strong> on the post page. Look for that note, check the account and delete the extra copy on the network if there is one.</li>
+  <li>When a network can't be asked whether the post exists (the lookup itself fails), X, LinkedIn and Facebook publications wait 2 minutes and check again; only after 3 failed checks does Growth Hub publish anyway, and the publication is then flagged as a <strong>possible duplicate</strong> on the post page. Look for that note, check the account and delete the extra copy on the network if there is one.</li>
 </ul>
 
 <h3>Media and uploads</h3>
@@ -1554,10 +1554,10 @@ curl -X POST https://social.example.com/api/v1/media/complete -H "Authorization:
 <h3>Server and other problems</h3>
 <table>
   <tr><th>Problem</th><th>Solution</th></tr>
-  <tr><td>Background jobs don't run</td><td>Open the cron URL in a browser. <code>401</code> = wrong secret (copy the URL again; after <em>New secret</em> the old URL stops working). <code>429</code> = called too often from one IP. A redirect to <code>/login</code> or a hosting page means the URL is wrong. Worker log <code>401</code>: the worker's <code>CRON_SECRET</code> doesn't match the app's or is shorter than 12 characters. A job shows “failed”: read the app's log for <code>[queuezen]</code> lines.</td></tr>
-  <tr><td>Blank page or “502 Bad Gateway”</td><td>The app isn't running. Check that <code>npm run build</code> finished, then restart (cPanel: <em>Restart</em>; VPS: <code>pm2 restart queuezen</code>; logs: <code>pm2 logs queuezen</code>).</td></tr>
+  <tr><td>Background jobs don't run</td><td>Open the cron URL in a browser. <code>401</code> = wrong secret (copy the URL again; after <em>New secret</em> the old URL stops working). <code>429</code> = called too often from one IP. A redirect to <code>/login</code> or a hosting page means the URL is wrong. Worker log <code>401</code>: the worker's <code>CRON_SECRET</code> doesn't match the app's or is shorter than 12 characters. A job shows “failed”: read the app's log for <code>[growth-hub]</code> lines.</td></tr>
+  <tr><td>Blank page or “502 Bad Gateway”</td><td>The app isn't running. Check that <code>npm run build</code> finished, then restart (cPanel: <em>Restart</em>; VPS: <code>pm2 restart growth-hub</code>; logs: <code>pm2 logs growth-hub</code>).</td></tr>
   <tr><td>“storage folder is writable” fails</td><td>Give the app user write access: <code>chmod -R 775 storage</code> (and <code>chown</code> it to the user running Node.js).</td></tr>
-  <tr><td>Database connection fails</td><td>Check host (usually <code>localhost</code> or <code>127.0.0.1</code>), port 3306, and that the user has all privileges on the database. On cPanel the database and username include your account prefix, e.g. <code>myacc_queuezen</code>. Cloud databases need <em>Use SSL</em>.</td></tr>
+  <tr><td>Database connection fails</td><td>Check host (usually <code>localhost</code> or <code>127.0.0.1</code>), port 3306, and that the user has all privileges on the database. On cPanel the database and username include your account prefix, e.g. <code>myacc_growth-hub</code>. Cloud databases need <em>Use SSL</em>.</td></tr>
   <tr><td>SQLite option fails</td><td>SQLite needs Node.js 22.13+. Choose a newer Node.js version or use MySQL.</td></tr>
   <tr><td>Can't sign in after installing on HTTPS behind a proxy</td><td>Make sure the proxy sends <code>X-Forwarded-Proto</code> and <code>Host</code> headers (see the Nginx example).</td></tr>
   <tr><td>Users get “Too many requests” on sign-in</td><td>Behind Cloudflare + Nginx set <code>TRUSTED_PROXY_HOPS=2</code>, so each visitor has their own limit.</td></tr>
@@ -1567,7 +1567,7 @@ curl -X POST https://social.example.com/api/v1/media/complete -H "Authorization:
 
 <!-- ───────────────────────────── Credits ───────────────────────────── -->
 <h2 id="credits">Credits</h2>
-<p>Queuezen uses these open-source projects (from <code>package.json</code>). Their licences allow commercial use.</p>
+<p>Growth Hub uses these open-source projects (from <code>package.json</code>). Their licences allow commercial use.</p>
 <table>
   <tr><th>Project</th><th>Licence</th></tr>
   <tr><td>Next.js 16, React 19, React DOM</td><td>MIT</td></tr>
@@ -1578,7 +1578,7 @@ curl -X POST https://social.example.com/api/v1/media/complete -H "Authorization:
   <tr><td>TypeScript, ESLint, eslint-config-next, @types packages (development only)</td><td>Apache 2.0, MIT, MIT, MIT</td></tr>
   <tr><td>Bricolage Grotesque, Instrument Sans, JetBrains Mono fonts</td><td>SIL Open Font License 1.1 (licence files in <code>src/fonts</code>)</td></tr>
 </table>
-<p>The platform drivers talk to the networks' HTTP APIs directly: <strong>no social media SDK</strong>, no browser automation and no scraping. Queuezen is original work: <strong>no code from Postiz (AGPL-3.0) or Mixpost</strong> (or any other scheduler) is used. The network icons are original simplified glyphs. Facebook, Instagram, Threads and Meta, X, LinkedIn, YouTube and Google, Bluesky, Mastodon, Telegram, Discord, TikTok, Pinterest, Reddit, Stripe, PayPal, Razorpay and other names are trademarks of their owners and are used only to describe compatibility; Queuezen is not affiliated with or endorsed by them.</p>
+<p>The platform drivers talk to the networks' HTTP APIs directly: <strong>no social media SDK</strong>, no browser automation and no scraping. Growth Hub is original work: <strong>no code from Postiz (AGPL-3.0) or Mixpost</strong> (or any other scheduler) is used. The network icons are original simplified glyphs. Facebook, Instagram, Threads and Meta, X, LinkedIn, YouTube and Google, Bluesky, Mastodon, Telegram, Discord, TikTok, Pinterest, Reddit, Stripe, PayPal, Razorpay and other names are trademarks of their owners and are used only to describe compatibility; Growth Hub is not affiliated with or endorsed by them.</p>
 
 <!-- ───────────────────────────── Changelog ───────────────────────────── -->
 <h2 id="changelog">Changelog</h2>
@@ -1599,7 +1599,7 @@ curl -X POST https://social.example.com/api/v1/media/complete -H "Authorization:
 
 <!-- ───────────────────────────── Support ───────────────────────────── -->
 <h2 id="support">Support</h2>
-<p>If something isn't working, please read <a href="#troubleshooting">Troubleshooting</a> first, and check Admin → System → Scheduler and Admin → Platforms (Test button). For further help, open an issue on <a href="https://github.com/epifive/queuezen/issues">GitHub</a>. Please include your hosting type, Node.js version, database (MySQL or SQLite), how you run background jobs (cron, worker, lazy), your media storage, the network concerned, the exact error from the post page's publishing history or the network's consent screen, and any error from the browser console or the server log. Bug reports and pull requests are welcome. For a hosted version, paid installation or customisation, contact <a href="https://www.epifive.com/services">EpiFive</a>.</p>
+<p>If something isn't working, please read <a href="#troubleshooting">Troubleshooting</a> first, and check Admin → System → Scheduler and Admin → Platforms (Test button). For further help, open an issue on <a href="https://github.com/epifive/growth-hub/issues">GitHub</a>. Please include your hosting type, Node.js version, database (MySQL or SQLite), how you run background jobs (cron, worker, lazy), your media storage, the network concerned, the exact error from the post page's publishing history or the network's consent screen, and any error from the browser console or the server log. Bug reports and pull requests are welcome. For a hosted version, paid installation or customisation, contact <a href="https://www.epifive.com/services">EpiFive</a>.</p>
 </main>
 </div>
 </body>

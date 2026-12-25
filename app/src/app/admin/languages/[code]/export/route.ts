@@ -37,7 +37,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ code
   return new Response(body, {
     headers: {
       "Content-Type": "application/json; charset=utf-8",
-      "Content-Disposition": `attachment; filename="queuezen-${code}${template ? "-template" : ""}.json"`,
+      "Content-Disposition": `attachment; filename="growth-hub-${code}${template ? "-template" : ""}.json"`,
       "Cache-Control": "no-store",
     },
   });

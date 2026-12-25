@@ -93,12 +93,12 @@ export function isPlatformConfigured(platform: Platform, s: Settings, simulated:
 // ── fetch ──
 
 /**
- * TESTING ONLY: QUEUEZEN_TEST_API_OVERRIDES="https://api.telegram.org=http://127.0.0.1:5611/tg,
+ * TESTING ONLY: GROWTHHUB_TEST_API_OVERRIDES="https://api.telegram.org=http://127.0.0.1:5611/tg,
  * https://bsky.social=http://127.0.0.1:5611/pds" sends requests for those prefixes to local mock
  * servers (the driver e2e tests). Never set it in production.
  */
 function testOverrides(): Array<[string, string]> {
-  const raw = process.env.QUEUEZEN_TEST_API_OVERRIDES?.trim();
+  const raw = (process.env.GROWTHHUB_TEST_API_OVERRIDES ?? process.env.QUEUEZEN_TEST_API_OVERRIDES)?.trim();
   if (!raw) return [];
   return raw
     .split(",")
@@ -234,7 +234,7 @@ export async function recordPlatformUsage(platform: Platform, usage: PublishUsag
       await bump();
     }
   } catch (error) {
-    console.error("[queuezen] platform usage not recorded:", error instanceof Error ? error.message : error);
+    console.error("[growth-hub] platform usage not recorded:", error instanceof Error ? error.message : error);
   }
 }
 

@@ -68,6 +68,10 @@ export interface ChannelDoc {
   last_error: string | null; last_checked_at: string | null; settings: string; queue_slots: string;
   meta: string; connected_by: number | null; queue_paused: number; created_at: string; updated_at: string;
 }
+export interface ChannelGroupDoc {
+  id: number; workspace_id: number; name: string; channel_ids: number[];
+  first_comment: string; created_at: string; updated_at: string;
+}
 export interface PostDoc {
   id: number; workspace_id: number; author_id: number | null;
   status: "draft" | "pending_approval" | "approved" | "scheduled" | "publishing" | "published" | "partially_failed" | "failed";

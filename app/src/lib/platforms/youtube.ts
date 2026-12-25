@@ -120,7 +120,7 @@ export const youtubeDriver: PlatformDriver = {
     if (!tok) throw new DriverError("Google returned no access token.", "auth", { platform: P });
     const scopes = asString(res.data.scope).split(/\s+/).filter(Boolean);
     if (scopes.length && !scopes.some((s) => s.endsWith("youtube.upload"))) {
-      throw new DriverError("Allow Queuezen to upload videos on the Google consent screen (the upload box was unticked).", "auth", { platform: P, code: "scope" });
+      throw new DriverError("Allow Growth Hub to upload videos on the Google consent screen (the upload box was unticked).", "auth", { platform: P, code: "scope" });
     }
     const expiresAt = isoIn(ctx, asNumber(res.data.expires_in) ?? 3600);
     const ch = await myChannel(ctx, tok);
@@ -247,7 +247,7 @@ export const youtubeDriver: PlatformDriver = {
       await api(ctx, `${YT_API}/videos`, token(channel), { method: "DELETE", query: { id: externalId } });
     } catch (error) {
       if (error instanceof DriverError && error.status === 403) {
-        throw new DriverError("Deleting needs the full YouTube scope, which Queuezen doesn't ask for. Delete the video in YouTube Studio.", "validation", { platform: P, code: "unsupported" });
+        throw new DriverError("Deleting needs the full YouTube scope, which Growth Hub doesn't ask for. Delete the video in YouTube Studio.", "validation", { platform: P, code: "unsupported" });
       }
       throw error;
     }

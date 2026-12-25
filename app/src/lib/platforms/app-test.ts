@@ -29,11 +29,11 @@ export async function testPlatformApp(ctx: DriverContext, platform: Platform): P
         return problem ? { ok: false, message: problem } : { ok: true, message: "The Threads app ID and secret look right. Connect a tester account to finish the check." };
       }
       case "x":
-        return tokenProbe(ctx, platform, "https://api.x.com/2/oauth2/token", { grant_type: "authorization_code", code: "queuezen-test", redirect_uri: ctx.redirectUri, code_verifier: "queuezen-test-verifier-0123456789-0123456789", client_id: app.clientId }, true);
+        return tokenProbe(ctx, platform, "https://api.x.com/2/oauth2/token", { grant_type: "authorization_code", code: "growth-hub-test", redirect_uri: ctx.redirectUri, code_verifier: "growth-hub-test-verifier-0123456789-0123456789", client_id: app.clientId }, true);
       case "linkedin":
-        return tokenProbe(ctx, platform, "https://www.linkedin.com/oauth/v2/accessToken", { grant_type: "authorization_code", code: "queuezen-test", redirect_uri: ctx.redirectUri, client_id: app.clientId, client_secret: app.clientSecret }, false);
+        return tokenProbe(ctx, platform, "https://www.linkedin.com/oauth/v2/accessToken", { grant_type: "authorization_code", code: "growth-hub-test", redirect_uri: ctx.redirectUri, client_id: app.clientId, client_secret: app.clientSecret }, false);
       case "youtube":
-        return tokenProbe(ctx, platform, "https://oauth2.googleapis.com/token", { grant_type: "authorization_code", code: "queuezen-test", redirect_uri: ctx.redirectUri, client_id: app.clientId, client_secret: app.clientSecret }, false);
+        return tokenProbe(ctx, platform, "https://oauth2.googleapis.com/token", { grant_type: "authorization_code", code: "growth-hub-test", redirect_uri: ctx.redirectUri, client_id: app.clientId, client_secret: app.clientSecret }, false);
       default:
         return { ok: true, message: "This network doesn't need a developer app." };
     }

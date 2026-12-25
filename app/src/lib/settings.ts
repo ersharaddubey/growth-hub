@@ -7,7 +7,7 @@ import { getDb } from "./db";
  * stored value is parsed.
  */
 export const SETTING_DEFAULTS = {
-  site_name: "Queuezen",
+  site_name: "Growth Hub",
   site_tagline: "Plan, approve and publish social posts everywhere",
   site_url: "",
   site_email: "support@example.com",
@@ -22,7 +22,7 @@ export const SETTING_DEFAULTS = {
   home_hero_subtitle:
     "Write a post once, adapt it for every network, get it approved and let the queue publish it at the right time, with first comments, threads and analytics built in.",
   show_stats_on_home: true,
-  meta_title: "Queuezen — Social Media Scheduler for Teams & Agencies",
+  meta_title: "Growth Hub — Social Media Scheduler for Teams & Agencies",
   meta_description:
     "Schedule posts to Facebook, Instagram, Threads, X, LinkedIn, YouTube, Bluesky, Mastodon, Telegram and Discord with a calendar, queue slots, approvals, first comments and analytics.",
   og_image: "",
@@ -30,7 +30,7 @@ export const SETTING_DEFAULTS = {
   bing_site_verification: "",
   robots_extra: "",
   title_separator: " | ",
-  branding_text: "Powered by Queuezen",
+  branding_text: "Powered by Growth Hub",
   branding_url: "",
   lazy_scheduler: true,
   ai_provider: "none",
@@ -112,7 +112,7 @@ const SECRET_KEYS: SettingKey[] = [
   "smtp_pass",
 ];
 
-const globalForSettings = globalThis as unknown as { __queuezenSettings?: Settings };
+const globalForSettings = globalThis as unknown as { __growthHubSettings?: Settings };
 
 function parse<K extends SettingKey>(key: K, raw: string | null): Settings[K] {
   const fallback = SETTING_DEFAULTS[key];
@@ -126,7 +126,7 @@ function parse<K extends SettingKey>(key: K, raw: string | null): Settings[K] {
 }
 
 export async function getSettings(): Promise<Settings> {
-  if (globalForSettings.__queuezenSettings) return globalForSettings.__queuezenSettings;
+  if (globalForSettings.__growthHubSettings) return globalForSettings.__growthHubSettings;
   const db = await getDb();
   const rows = await db.settings.find({}).toArray();
   const settings: Settings = { ...SETTING_DEFAULTS };
@@ -136,7 +136,7 @@ export async function getSettings(): Promise<Settings> {
       record[row.key] = parse(row.key as SettingKey, row.value);
     }
   }
-  globalForSettings.__queuezenSettings = settings;
+  globalForSettings.__growthHubSettings = settings;
   return settings;
 }
 
@@ -160,7 +160,7 @@ export async function updateSettings(values: Partial<Settings>): Promise<void> {
 }
 
 export function clearSettingsCache(): void {
-  globalForSettings.__queuezenSettings = undefined;
+  globalForSettings.__growthHubSettings = undefined;
 }
 
 /** Replace `{site_name}`, `{site_email}` and `{year}` placeholders. */

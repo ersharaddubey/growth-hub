@@ -56,7 +56,7 @@ async function appFor(ctx: DriverContext, instance: string): Promise<{ clientId:
   const store = (ctx as PlatformContext).mastodonApps;
   const cached = await store?.get(instance, ctx.redirectUri);
   if (cached) return cached;
-  const siteName = ctx.app?.extra.siteName || "Queuezen";
+  const siteName = ctx.app?.extra.siteName || "Growth Hub";
   const res = await api(ctx, instance, "/api/v1/apps", null, {
     method: "POST",
     json: { client_name: siteName, redirect_uris: ctx.redirectUri, scopes: SCOPES, website: ctx.app?.extra.siteUrl || undefined },

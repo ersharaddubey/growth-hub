@@ -110,7 +110,7 @@ export function NotifyChannelForm({ workspaceId, values }: { workspaceId: number
         {type === "webhook" ? (
           <>
             <Field label={t("dash.notify.webhookUrl")} htmlFor={id("url")}>
-              <Input id={id("url")} name="url" type="url" value={config.url ?? ""} onChange={(e) => set("url")(e.target.value)} required placeholder="https://example.com/hooks/queuezen" dir="ltr" spellCheck={false} />
+              <Input id={id("url")} name="url" type="url" value={config.url ?? ""} onChange={(e) => set("url")(e.target.value)} required placeholder="https://example.com/hooks/growth-hub" dir="ltr" spellCheck={false} />
             </Field>
             <Field label={t("dash.notify.secret")} htmlFor={id("secret")} hint={t("dash.notify.secretHint")}>
               <div className="flex gap-2">

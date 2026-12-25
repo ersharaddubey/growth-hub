@@ -62,7 +62,7 @@ export async function runInstall(formData: FormData): Promise<InstallResult> {
     return { ok: false, message: parsed.error.issues[0]?.message ?? "Invalid database settings." };
   }
 
-  const siteName = String(formData.get("site_name") || "Queuezen").trim() || "Queuezen";
+  const siteName = String(formData.get("site_name") || "Growth Hub").trim() || "Growth Hub";
   const siteUrl = String(formData.get("site_url") || "").trim().replace(/\/$/, "");
   const adminName = String(formData.get("admin_name") || "Administrator").trim() || "Administrator";
   const adminEmail = String(formData.get("admin_email") || "").trim().toLowerCase();

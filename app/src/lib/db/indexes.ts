@@ -29,6 +29,8 @@ export async function ensureIndexes(c: Collections): Promise<void> {
     c.channels.createIndex({ workspace_id: 1, platform: 1, external_id: 1 }, { unique: true }),
     c.channels.createIndex({ token_expires_at: 1 }),
     c.channels.createIndex({ status: 1 }),
+    c.channel_groups.createIndex({ id: 1 }, { unique: true }),
+    c.channel_groups.createIndex({ workspace_id: 1, name: 1 }, { unique: true }),
     c.posts.createIndex({ id: 1 }, { unique: true }),
     c.posts.createIndex({ workspace_id: 1, status: 1, scheduled_at: 1 }),
     c.posts.createIndex({ workspace_id: 1, created_at: -1 }),

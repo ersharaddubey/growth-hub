@@ -153,7 +153,7 @@ export function networkFailure(error: unknown): NetworkFailure {
 export function networkHint(code: string): string {
   if (DNS_CODES.has(code)) return "The server could not resolve the API hostname: check its DNS resolver (and the container's /etc/resolv.conf).";
   if (code === "UND_ERR_CONNECT_TIMEOUT" || code === "ETIMEDOUT" || code === "ENETUNREACH" || code === "EHOSTUNREACH" || code === "EADDRNOTAVAIL")
-    return "The server could not open a connection: check that outbound HTTPS (TCP 443) is allowed by the host firewall, and if the server has no working IPv6 route set QUEUEZEN_IP_FAMILY=4.";
+    return "The server could not open a connection: check that outbound HTTPS (TCP 443) is allowed by the host firewall, and if the server has no working IPv6 route set GROWTHHUB_IP_FAMILY=4.";
   if (code === "ECONNREFUSED") return "The connection was refused: an outbound firewall or proxy is rejecting HTTPS to this host.";
   if (code === "ECONNRESET" || code === "UND_ERR_SOCKET" || code === "EPIPE") return "The connection was dropped mid-request: often a proxy, firewall or unstable network. Retry; if it repeats, check the host's outbound filtering.";
   if (TLS_CODE.test(code)) return "TLS certificate check failed: something on the network is intercepting HTTPS. Add its CA with NODE_EXTRA_CA_CERTS, or bypass the interception for Meta and the other API hosts.";
@@ -384,7 +384,7 @@ export type MultipartPart =
  * multipart/form-data body streamed part by part (file parts are piped from their streams, never
  * buffered whole). Returns the exact length so Content-Length can be sent.
  */
-export function multipart(parts: MultipartPart[], boundary = `----queuezen${Math.random().toString(16).slice(2)}${Date.now().toString(16)}`): { body: ReadableStream<Uint8Array>; contentType: string; length: number } {
+export function multipart(parts: MultipartPart[], boundary = `----growth-hub${Math.random().toString(16).slice(2)}${Date.now().toString(16)}`): { body: ReadableStream<Uint8Array>; contentType: string; length: number } {
   const esc = (s: string) => s.replace(/"/g, "%22").replace(/\r|\n/g, " ");
   const heads = parts.map((p) =>
     enc.encode(
