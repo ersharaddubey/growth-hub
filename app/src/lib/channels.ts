@@ -2,7 +2,7 @@ import "server-only";
 import { getDb, nextId, now } from "./db";
 import type { ChannelRow } from "./db/types";
 import { decryptSecret, encryptSecret } from "./crypto";
-import { atLimit, type Entitlements } from "./plans";
+import { atLimit, type Entitlements } from "./entitlements";
 import { REFUNDABLE_TARGET_STATUSES, releaseTargetsQuota } from "./usage";
 import { isPlatform, normalizeChannelSettings, normalizeQueueSlots, normalizeWorkspaceSettings, parseJson } from "@/social/normalize";
 import type { ChannelCredentials, ChannelSettings, ChannelStatus, ConnectedAccount, DriverChannel, Platform, QueueSlot } from "@/social/types";
