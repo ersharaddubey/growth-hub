@@ -22,11 +22,12 @@ export const housekeepingJob: Job = {
     const db = await getDb();
     await cleanupExpiredSessions();
     const results = await Promise.all([
-      db.deleteFrom("alert_log").where("created_at", "<", ago(ALERT_LOG_DAYS)).executeTakeFirst(),
-      db.deleteFrom("workspace_invites").where("expires_at", "<", new Date().toISOString()).executeTakeFirst(),
-      db.deleteFrom("approval_links").where("expires_at", "<", ago(APPROVAL_LINK_GRACE_DAYS)).executeTakeFirst(),
+      db.alert_log.deleteMany({ created_at: { $lt: ago(ALERT_LOG_DAYS) } }),
+      db.workspace_invites.deleteMany({ expires_at: { $lt: new Date().toISOString() } }),
+      // $lt on a string never matches null, so links without an expiry are kept.
+      db.approval_links.deleteMany({ expires_at: { $lt: ago(APPROVAL_LINK_GRACE_DAYS) } }),
     ]);
     await scheduleNext("housekeeping", INTERVAL_MS);
-    return results.reduce((n, r) => n + Number(r.numDeletedRows ?? 0), 0);
+    return results.reduce((n, r) => n + r.deletedCount, 0);
   },
 };

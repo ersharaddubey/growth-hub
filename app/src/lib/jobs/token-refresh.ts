@@ -36,7 +36,7 @@ const MAX_LEAD_MS = Math.max(...PLATFORMS.map(leadMs));
 
 async function workspaceName(id: number): Promise<{ id: number; name: string }> {
   const db = await getDb();
-  const row = await db.selectFrom("workspaces").select(["id", "name"]).where("id", "=", id).executeTakeFirst();
+  const row = await db.workspaces.findOne({ id });
   return { id, name: row?.name ?? "" };
 }
 

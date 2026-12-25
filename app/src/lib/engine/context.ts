@@ -92,26 +92,9 @@ export async function bumpPlatformUsage(platform: Platform, delta: PlatformUsage
   if (!Object.values(values).some(Boolean)) return;
   try {
     const db = await getDb();
-    const add = () =>
-      db
-        .updateTable("platform_usage_daily")
-        .set((eb) => ({
-          posts: eb("posts", "+", values.posts),
-          uploads: eb("uploads", "+", values.uploads),
-          api_calls: eb("api_calls", "+", values.api_calls),
-          errors: eb("errors", "+", values.errors),
-          cost_micros: eb("cost_micros", "+", values.cost_micros),
-        }))
-        .where("platform", "=", platform)
-        .where("day", "=", day)
-        .executeTakeFirst();
-    const res = await add();
-    if (Number(res.numUpdatedRows) > 0) return;
-    try {
-      await db.insertInto("platform_usage_daily").values({ platform, day, ...values }).execute();
-    } catch {
-      await add(); // created concurrently
-    }
+    const add = () => db.platform_usage_daily.updateOne({ platform, day }, { $inc: values }, { upsert: true });
+    // Two first writes of a day can race on the unique index; the retry then updates the row.
+    await add().catch(add);
   } catch (error) {
     console.error("[growth-hub] platform usage could not be recorded:", error);
   }

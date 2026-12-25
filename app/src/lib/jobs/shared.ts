@@ -83,20 +83,12 @@ export function monthStart(day: string, offsetMonths = 0): string {
 
 async function readKey(key: string): Promise<string | null> {
   const db = await getDb();
-  return (await db.selectFrom("settings").select("value").where("key", "=", key).executeTakeFirst())?.value ?? null;
+  return (await db.settings.findOne({ key }))?.value ?? null;
 }
 
 export async function writeKey(key: string, value: string): Promise<void> {
   const db = await getDb();
-  const updated = await db.updateTable("settings").set({ value }).where("key", "=", key).executeTakeFirst();
-  if (Number(updated.numUpdatedRows) > 0) return;
-  const exists = await db.selectFrom("settings").select("key").where("key", "=", key).executeTakeFirst();
-  if (exists) return; // MySQL reports 0 changed rows when the value is unchanged.
-  try {
-    await db.insertInto("settings").values({ key, value }).execute();
-  } catch {
-    await db.updateTable("settings").set({ value }).where("key", "=", key).execute();
-  }
+  await db.settings.updateOne({ key }, { $set: { value } }, { upsert: true });
 }
 
 /** True when the job `name` is due (its throttle expired, or the run is manual). */

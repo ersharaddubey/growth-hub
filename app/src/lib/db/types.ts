@@ -120,7 +120,8 @@ export interface PostMetricsDoc {
   shares: number; clicks: number; fetched_at: string;
 }
 export interface PlatformUsageDailyDoc {
-  workspace_id: number; platform: string; day: string; posts: number; failures: number;
+  platform: string; day: string; posts: number; uploads: number;
+  api_calls: number; errors: number; cost_micros: number;
 }
 export interface ApprovalLinkDoc {
   id: number; workspace_id: number; token_hash: string; label: string | null;
@@ -130,7 +131,9 @@ export interface PostCommentDoc {
   id: number; post_id: number; user_id: number | null; author_name: string; body: string; created_at: string;
 }
 export interface PostAttemptDoc {
-  id: number; post_target_id: number; attempt: number; status: string; error: string | null; created_at: string;
+  id: number; target_id: number; post_id: number; workspace_id: number; channel_id: number;
+  attempt: number; outcome: string; error: string | null; error_kind: string | null;
+  started_at: string; duration_ms: number;
 }
 export interface ApiKeyDoc {
   id: number; user_id: number; name: string; key_hash: string; key_prefix: string;

@@ -22,10 +22,7 @@ export const publishJob: Job = {
     const summary = await runPublishEngine({ deadline: Date.now() + Math.floor(remaining * SHARE) });
     if (await isDue("publish-prune", ctx)) {
       const db = await getDb();
-      await db
-        .deleteFrom("post_attempts")
-        .where("started_at", "<", new Date(Date.now() - KEEP_ATTEMPTS_DAYS * 86_400_000).toISOString())
-        .execute();
+      await db.post_attempts.deleteMany({ started_at: { $lt: new Date(Date.now() - KEEP_ATTEMPTS_DAYS * 86_400_000).toISOString() } });
       await scheduleNext("publish-prune", PRUNE_EVERY_MS);
     }
     return summary.claimed;
