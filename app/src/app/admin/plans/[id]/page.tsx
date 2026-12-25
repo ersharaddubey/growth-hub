@@ -36,8 +36,6 @@ export default async function EditPlanPage({ params }: { params: Promise<{ id: s
           maxScheduledMonthly: plan.max_scheduled_monthly,
           maxMembers: plan.max_members,
           maxXPostsMonthly: plan.max_x_posts_monthly,
-          maxAiMonthly: plan.max_ai_monthly,
-          allowAi: plan.allow_ai === 1,
           allowRss: plan.allow_rss === 1,
           allowApi: plan.allow_api === 1,
           allowWhiteLabel: plan.allow_white_label === 1,

@@ -19,8 +19,6 @@ export interface EditablePlan {
   maxScheduledMonthly: number;
   maxMembers: number;
   maxXPostsMonthly: number;
-  maxAiMonthly: number;
-  allowAi: boolean;
   allowRss: boolean;
   allowApi: boolean;
   allowWhiteLabel: boolean;
@@ -69,11 +67,7 @@ export function PlanForm({ plan, currency }: { plan: EditablePlan; currency: str
           <Field label="Posts to X per month" htmlFor="max_x_posts_monthly" hint="Each post costs you X API credits ($0.015, or $0.20 with a link). 0 = X not allowed, -1 = unlimited.">
             <Input id="max_x_posts_monthly" name="max_x_posts_monthly" type="number" min={-1} max={10000000} defaultValue={plan.maxXPostsMonthly} required />
           </Field>
-          <Field label="AI requests per month" htmlFor="max_ai_monthly" hint="AI assistant requests (rewrite, hashtags, translate…) per calendar month across the customer's workspaces. 0 = unlimited. Only used when the AI assistant is on.">
-            <Input id="max_ai_monthly" name="max_ai_monthly" type="number" min={0} max={10000000} defaultValue={plan.maxAiMonthly} required />
-          </Field>
           <div className="space-y-4 sm:col-span-2">
-            <Switch name="allow_ai" label="AI assistant" description="Customers can rewrite captions, suggest hashtags and translate posts with your AI provider." defaultChecked={plan.allowAi} />
             <Switch name="allow_rss" label="RSS auto-posting" description="Customers can turn new items of RSS feeds into posts automatically." defaultChecked={plan.allowRss} />
             <Switch name="allow_api" label="REST API" description="Customers can create API keys to create, schedule and read posts and channels over the REST API." defaultChecked={plan.allowApi} />
             <Switch name="allow_white_label" label="White label" description="Client branding: approval links show the customer's own logo, colour and company name instead of yours. Client approval links themselves work on every plan." defaultChecked={plan.allowWhiteLabel} />

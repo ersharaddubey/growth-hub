@@ -62,7 +62,7 @@ export default async function AdminPlansPage({ searchParams }: { searchParams: P
                 <Td className="text-muted">
                   {p.max_channels ? countNoun(p.max_channels, "channel") : "Unlimited channels"}, {p.max_scheduled_monthly ? countNoun(p.max_scheduled_monthly, "post") : "unlimited posts"}/month,{" "}
                   {p.max_members ? countNoun(p.max_members, "member") : "unlimited members"}, {p.max_x_posts_monthly < 0 ? "unlimited X posts" : p.max_x_posts_monthly ? `${countNoun(p.max_x_posts_monthly, "X post")}/month` : "no X"}
-                  {[p.allow_ai ? "AI" : "", p.allow_rss ? "RSS" : "", p.allow_api ? "API" : "", p.allow_white_label ? "white label" : "", p.remove_branding ? "no branding" : ""]
+                  {[p.allow_rss ? "RSS" : "", p.allow_api ? "API" : "", p.allow_white_label ? "white label" : "", p.remove_branding ? "no branding" : ""]
                     .filter(Boolean)
                     .map((f) => `, ${f}`)
                     .join("")}
