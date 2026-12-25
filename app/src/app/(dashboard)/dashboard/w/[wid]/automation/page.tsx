@@ -27,7 +27,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /** RSS auto-posting and evergreen recycling (short links are on /links, same tabs). */
 export default async function AutomationPage({ params, searchParams }: { params: Promise<{ wid: string }>; searchParams: Promise<{ tab?: string }> }) {
-  const { user, workspace, role } = await requireWorkspace((await params).wid);
+  const { workspace, role } = await requireWorkspace((await params).wid);
   const tab = (await searchParams).tab === "recycle" ? "recycle" : "rss";
   const [t, locale, entitlements, channels, settings] = await Promise.all([getT(), getLocale(), getWorkspaceEntitlements(workspace), getWorkspaceChannels(workspace.id), getSettings()]);
   const lc = locale.code;
