@@ -147,7 +147,7 @@ export const SETUP_GUIDES: Partial<Record<Platform, SetupGuide>> = {
     steps: [
       "Create a Pinterest developer app and request API access. Pinterest requires a Business account for developer access.",
       "Add the exact redirect URI shown above to your app's Redirect URIs.",
-      "Enable the scopes user_accounts:read, boards:read, boards:write, pins:read and pins:write.",
+      "Enable the scopes user_accounts:read, boards:read, pins:read and pins:write.",
       "Copy the App ID and App secret here and save them.",
       "Use Test to verify that the app credentials are accepted, then connect a Pinterest account from the workspace Channels page.",
     ],
