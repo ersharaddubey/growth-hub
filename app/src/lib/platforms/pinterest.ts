@@ -174,20 +174,22 @@ export const pinterestDriver: PlatformDriver = {
     const saved = asRecord(input.target.uploadState.pinterestPin);
     if (asString(saved.id)) return { externalId: asString(saved.id), permalink: pinUrl(asString(saved.id)) };
 
-    const image = input.media.find((asset) => asset.kind === "image" && /^image\/(jpeg|png|webp)$/i.test(asset.mime));
-    if (!image) throw new DriverError("Pinterest requires one JPEG, PNG or WebP image for an Image Pin.", "media", { platform: P });
+    const image = input.media.find((asset) => asset.kind === "image" && /^image\/(jpeg|png)$/i.test(asset.mime));
+    if (!image) throw new DriverError("Pinterest requires one JPEG or PNG image for an Image Pin.", "media", { platform: P });
     if (!/^https:\/\//i.test(image.url)) throw new DriverError("Pinterest must be able to fetch the image from a public HTTPS media URL.", "media", { platform: P });
     if (input.media.filter((asset) => asset.kind === "image").length > 1 || input.media.some((asset) => asset.kind !== "image")) {
       throw new DriverError("Pinterest Image Pins support one image. Select one image for this Pinterest board.", "validation", { platform: P });
     }
-    const title = content.text.trim().split("\n")[0].slice(0, 100);
+    const pinOptions = content.options.pinterest;
+    const title = (pinOptions?.title || content.text.trim().split("\n")[0]).slice(0, 100);
+    const link = pinOptions?.link || content.link;
     const payload = {
       board_id: boardId(channel),
       title,
       description: content.text.trim().slice(0, 800),
-      ...(content.link ? { link: content.link.slice(0, 2048) } : {}),
+      ...(link ? { link: link.slice(0, 2048) } : {}),
       ...(image.altText ? { alt_text: image.altText.slice(0, 500) } : {}),
-      media_source: { source_type: "image_url", url: image.url },
+      media_source: { source_type: "image_url", url: image.url, is_standard: true },
     };
     await input.saveState({ pinterestCreating: true });
     const res = await api(ctx, "/pins", token, { method: "POST", json: payload });
