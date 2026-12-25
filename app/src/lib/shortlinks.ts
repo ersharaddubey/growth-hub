@@ -1,7 +1,7 @@
 import "server-only";
 import crypto from "node:crypto";
 import { getDb, nextId, now } from "./db";
-import type { ShortLinkRow } from "./db/schema";
+import type { ShortLinkRow } from "./db/types";
 import { getSettings } from "./settings";
 import { absoluteUrl } from "./site";
 import { buildUtmUrl, extractUrls, parseJson } from "@/social/normalize";
