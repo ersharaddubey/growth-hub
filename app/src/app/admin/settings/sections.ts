@@ -65,7 +65,6 @@ export const SETTING_SECTIONS: SettingSection[] = [
       },
       { key: "home_hero_title", label: "Home page headline", type: "text", group: "Home page" },
       { key: "home_hero_subtitle", label: "Home page introduction", type: "textarea", group: "Home page" },
-      { key: "show_stats_on_home", label: "Show the benefits strip under the hero", type: "switch", group: "Home page" },
     ],
   },
   {
@@ -167,9 +166,6 @@ export const SETTING_SECTIONS: SettingSection[] = [
     title: "Users",
     description: "Registration and access rules.",
     fields: [
-      { key: "registration_enabled", label: "Allow new registrations", type: "switch" },
-      { key: "cookie_consent_enabled", label: "Show the cookie notice", type: "switch", group: "Cookie notice" },
-      { key: "cookie_consent_text", label: "Cookie notice text", type: "textarea", group: "Cookie notice" },
     ],
   },
   {
