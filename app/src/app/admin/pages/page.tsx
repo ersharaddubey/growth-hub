@@ -12,7 +12,7 @@ export const metadata = { title: "Pages" };
 export default async function AdminPagesPage({ searchParams }: { searchParams: Promise<{ saved?: string; deleted?: string }> }) {
   const params = await searchParams;
   const db = await getDb();
-  const pages = await db.selectFrom("pages").select(["id", "slug", "title", "is_published", "show_in_footer", "updated_at"]).orderBy("id").execute();
+  const pages = await db.pages.find({}, { projection: { _id: 0 } }).sort({ id: 1 }).toArray();
   return (
     <>
       <PageHeader

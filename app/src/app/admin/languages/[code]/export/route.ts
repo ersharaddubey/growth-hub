@@ -13,11 +13,11 @@ export async function GET(request: Request, { params }: { params: Promise<{ code
   if (!user || user.role !== "admin") return new Response("Not found", { status: 404 });
   const { code } = await params;
   const db = await getDb();
-  const language = await db.selectFrom("languages").selectAll().where("code", "=", code).executeTakeFirst();
+  const language = await db.languages.findOne({ code }, { projection: { _id: 0 } });
   if (!language) return new Response("Not found", { status: 404 });
 
   const template = new URL(request.url).searchParams.get("template") === "1";
-  const rows = await db.selectFrom("translations").select(["key", "value"]).where("lang", "=", code).execute();
+  const rows = await db.translations.find({ lang: code }, { projection: { _id: 0, key: 1, value: 1 } }).toArray();
   const saved = new Map(rows.map((r) => [r.key, r.value]));
   const translations: Record<string, string> = {};
   for (const entry of await getTranslationEntries()) {

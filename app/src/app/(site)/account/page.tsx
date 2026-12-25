@@ -30,23 +30,10 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   // Administrators (no plan) and plans assigned without an end date never expire.
   const noExpiry = entitlements.isPremium && !entitlements.expiresAt;
   const db = await getDb();
-  const payments = await db
-    .selectFrom("payments")
-    .leftJoin("plans", "plans.id", "payments.plan_id")
-    .select([
-      "payments.id",
-      "payments.amount",
-      "payments.currency",
-      "payments.billing_cycle",
-      "payments.provider",
-      "payments.status",
-      "payments.created_at",
-      "plans.name as plan_name",
-    ])
-    .where("payments.user_id", "=", user.id)
-    .orderBy("payments.id", "desc")
-    .limit(20)
-    .execute();
+  const paymentRows = await db.payments.find({ user_id: user.id }, { projection: { _id: 0 } }).sort({ id: -1 }).limit(20).toArray();
+  const paidPlans = await db.plans.find({ id: { $in: paymentRows.map((p) => p.plan_id) } }, { projection: { _id: 0, id: 1, name: 1 } }).toArray();
+  const planNames = new Map(paidPlans.map((p) => [p.id, p.name]));
+  const payments = paymentRows.map((p) => ({ ...p, plan_name: planNames.get(p.plan_id) ?? null }));
   const renewal = user.stripe_subscription_id ? await stripeSubscriptionStatus(user.stripe_subscription_id) : null;
   const autoRenews = Boolean(renewal && renewal.status === "active" && !renewal.cancelAtPeriodEnd);
 

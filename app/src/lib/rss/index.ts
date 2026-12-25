@@ -98,7 +98,7 @@ function toRecord(row: RssFeedRow): RssFeedRecord {
     template: row.template,
     mode: (RSS_MODES as readonly string[]).includes(row.mode) ? (row.mode as RssMode) : "draft",
     intervalMinutes: row.interval_minutes,
-    status: row.status,
+    status: row.status as RssFeedRecord["status"],
     lastCheckedAt: row.last_checked_at,
     nextCheckAt: row.next_check_at,
     lastError: row.last_error,

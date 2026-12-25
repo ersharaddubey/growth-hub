@@ -11,7 +11,7 @@ export default async function EditPostPage({ params }: { params: Promise<{ id: s
   const id = Number((await params).id);
   if (!Number.isInteger(id) || id < 1) notFound();
   const db = await getDb();
-  const post = await db.selectFrom("blog_posts").selectAll().where("id", "=", id).executeTakeFirst();
+  const post = await db.blog_posts.findOne({ id }, { projection: { _id: 0 } });
   if (!post) notFound();
   return (
     <>

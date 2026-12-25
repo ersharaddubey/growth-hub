@@ -5,7 +5,7 @@ import { z } from "zod";
 import { guardAdmin } from "@/lib/admin";
 import { hashPassword } from "@/lib/auth/password";
 import { destroyAllSessions } from "@/lib/auth/session";
-import { getDb, now } from "@/lib/db";
+import { getDb, now, nextId } from "@/lib/db";
 import { deleteWorkspaceMediaFiles } from "@/lib/media/service";
 import { deleteWorkspaceData, ensurePersonalWorkspace } from "@/lib/workspaces";
 import type { FormState } from "@/app/actions/types";
@@ -53,12 +53,7 @@ export async function saveUser(_prev: FormState, formData: FormData): Promise<Fo
   }
 
   const db = await getDb();
-  const duplicate = await db
-    .selectFrom("users")
-    .select("id")
-    .where("email", "=", data.email)
-    .$if(userId !== null, (qb) => qb.where("id", "!=", userId!))
-    .executeTakeFirst();
+  const duplicate = await db.users.findOne({ email: data.email, ...(userId !== null ? { id: { $ne: userId } } : {}) }, { projection: { _id: 0, id: 1 } });
   if (duplicate) return { error: "Another user already has this email." };
 
   const planId = data.plan_id > 0 ? data.plan_id : null;
@@ -77,27 +72,22 @@ export async function saveUser(_prev: FormState, formData: FormData): Promise<Fo
   };
 
   if (userId) {
-    await db
-      .updateTable("users")
-      .set({ ...values, ...(data.password ? { password_hash: await hashPassword(data.password) } : {}) })
-      .where("id", "=", userId)
-      .execute();
+    await db.users.updateOne({ id: userId }, { $set: { ...values, ...(data.password ? { password_hash: await hashPassword(data.password) } : {}) } });
     if (data.password || data.status === "banned") await destroyAllSessions(userId);
     return { success: "User saved." };
   }
 
-  const result = await db
-    .insertInto("users")
-    .values({
-      ...values,
-      password_hash: await hashPassword(data.password),
-      stripe_customer_id: null,
-      stripe_subscription_id: null,
-      created_at: ts,
-    })
-    .executeTakeFirstOrThrow();
-  await ensurePersonalWorkspace({ id: Number(result.insertId), name: values.name });
-  redirect(`/admin/users/${Number(result.insertId)}?created=1`);
+  const newId = await nextId(db, "users");
+  await db.users.insertOne({
+    ...values,
+    id: newId,
+    password_hash: await hashPassword(data.password),
+    stripe_customer_id: null,
+    stripe_subscription_id: null,
+    created_at: ts,
+  });
+  await ensurePersonalWorkspace({ id: newId, name: values.name });
+  redirect(`/admin/users/${newId}?created=1`);
 }
 
 export async function deleteUser(userId: number): Promise<FormState> {
@@ -109,18 +99,16 @@ export async function deleteUser(userId: number): Promise<FormState> {
   // notification channels and API keys; memberships in other people's workspaces; usage counters.
   // Payments are kept (accounting); they show "Deleted user" in Admin → Payments.
   // Media files are deleted from the storage (local disk, S3 or Blob) before the rows.
-  const owned = await db.selectFrom("workspaces").select("id").where("owner_id", "=", userId).execute();
+  const owned = await db.workspaces.find({ owner_id: userId }, { projection: { _id: 0, id: 1 } }).toArray();
   for (const ws of owned) {
     await deleteWorkspaceMediaFiles(ws.id);
     await deleteWorkspaceData(ws.id);
   }
-  await db.transaction().execute(async (trx) => {
-    await trx.deleteFrom("workspace_members").where("user_id", "=", userId).execute();
-    await trx.deleteFrom("api_keys").where("user_id", "=", userId).execute();
-    await trx.deleteFrom("usage_monthly").where("user_id", "=", userId).execute();
-    await trx.deleteFrom("sessions").where("user_id", "=", userId).execute();
-    await trx.deleteFrom("password_resets").where("user_id", "=", userId).execute();
-    await trx.deleteFrom("users").where("id", "=", userId).execute();
-  });
+  await db.workspace_members.deleteMany({ user_id: userId });
+  await db.api_keys.deleteMany({ user_id: userId });
+  await db.usage_monthly.deleteMany({ user_id: userId });
+  await db.sessions.deleteMany({ user_id: userId });
+  await db.password_resets.deleteMany({ user_id: userId });
+  await db.users.deleteOne({ id: userId });
   redirect("/admin/users?deleted=1");
 }

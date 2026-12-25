@@ -121,5 +121,5 @@ Ek click me multiple Facebook Pages + Instagram + Threads + Telegram pe post kar
 - [x] Add `channel_groups` model + CRUD
 - [x] Composer: Group selector + per-network quick select
 - [x] CSV import: group names, first-comment fallback, templates
-- [ ] **Finish the MongoDB migration** (many files still call Kysely; the app does not build)
+- [x] **Finish the MongoDB migration** (no Kysely calls left; typecheck and build pass)
 - [ ] Filter Calendar / Queue by group

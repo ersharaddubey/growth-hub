@@ -35,23 +35,22 @@ export async function saveLanguage(_prev: FormState, formData: FormData): Promis
   const isActive = formData.get("is_active") === "on" ? 1 : 0;
 
   const db = await getDb();
-  const existing = await db.selectFrom("languages").select("code").where("code", "=", data.code).executeTakeFirst();
+  const existing = await db.languages.findOne({ code: data.code });
   if (original) {
     if (!existing) return { error: "This language no longer exists." };
     const settings = await getSettings();
     if (!isActive && settings.default_language === data.code) {
       return { error: "The default language must stay active. Choose another default first." };
     }
-    await db
-      .updateTable("languages")
-      .set({ name: data.name, native_name: data.native_name, direction: data.direction, sort_order: data.sort_order, is_active: isActive })
-      .where("code", "=", data.code)
-      .execute();
+    await db.languages.updateOne(
+      { code: data.code },
+      { $set: { name: data.name, native_name: data.native_name, direction: data.direction, sort_order: data.sort_order, is_active: isActive } },
+    );
     clearI18nCache();
     return { success: "Language saved." };
   }
   if (existing) return { error: `A language with the code “${data.code}” already exists.` };
-  await db.insertInto("languages").values({ ...data, is_active: isActive }).execute();
+  await db.languages.insertOne({ ...data, is_active: isActive });
   clearI18nCache();
   redirect(`/admin/languages/${data.code}?created=1`);
 }
@@ -64,10 +63,8 @@ export async function deleteLanguage(_prev: FormState, formData: FormData): Prom
   const settings = await getSettings();
   if (settings.default_language === code) return { error: "Choose another default language before deleting this one." };
   const db = await getDb();
-  await db.transaction().execute(async (trx) => {
-    await trx.deleteFrom("translations").where("lang", "=", code).execute();
-    await trx.deleteFrom("languages").where("code", "=", code).execute();
-  });
+  await db.translations.deleteMany({ lang: code });
+  await db.languages.deleteOne({ code });
   clearI18nCache();
   redirect("/admin/languages?deleted=1");
 }
@@ -77,7 +74,7 @@ export async function setDefaultLanguage(_prev: FormState, formData: FormData): 
   if (!guard.ok) return { error: guard.error };
   const code = String(formData.get("code") ?? "");
   const db = await getDb();
-  const language = await db.selectFrom("languages").select(["code", "is_active"]).where("code", "=", code).executeTakeFirst();
+  const language = await db.languages.findOne({ code });
   if (!language) return { error: "Choose a language." };
   if (!language.is_active) return { error: "Activate the language before making it the default." };
   await updateSettings({ default_language: code });
@@ -91,7 +88,7 @@ export async function saveTranslations(_prev: FormState, formData: FormData): Pr
   if (!guard.ok) return { error: guard.error };
   const lang = String(formData.get("lang") ?? "");
   const db = await getDb();
-  const language = await db.selectFrom("languages").select("code").where("code", "=", lang).executeTakeFirst();
+  const language = await db.languages.findOne({ code: lang });
   if (!language) return { error: "This language no longer exists." };
 
   const known = new Set((await getTranslationEntries()).map((e) => e.key));
@@ -129,7 +126,7 @@ export async function importTranslations(_prev: FormState, formData: FormData): 
   if (!source || typeof source !== "object" || Array.isArray(source)) return { error: "The file must contain an object of key/text pairs." };
 
   const db = await getDb();
-  const language = await db.selectFrom("languages").select("code").where("code", "=", lang).executeTakeFirst();
+  const language = await db.languages.findOne({ code: lang });
   if (!language) return { error: "This language no longer exists." };
 
   const known = new Set((await getTranslationEntries()).map((e) => e.key));
@@ -155,17 +152,10 @@ export async function importTranslations(_prev: FormState, formData: FormData): 
 
 async function writeTranslations(lang: string, keys: string[], rows: Array<{ lang: string; key: string; value: string }>) {
   const db = await getDb();
-  await db.transaction().execute(async (trx) => {
-    for (let i = 0; i < keys.length; i += 200) {
-      await trx
-        .deleteFrom("translations")
-        .where("lang", "=", lang)
-        .where("key", "in", keys.slice(i, i + 200))
-        .execute();
-    }
-    for (let i = 0; i < rows.length; i += 200) {
-      await trx.insertInto("translations").values(rows.slice(i, i + 200)).execute();
-    }
-  });
+  for (let i = 0; i < keys.length; i += 200) {
+    await db.translations.deleteMany({ lang, key: { $in: keys.slice(i, i + 200) } });
+  }
+  // Copies: the driver adds _id to the objects it inserts.
+  if (rows.length) await db.translations.insertMany(rows.map((r) => ({ ...r })));
   clearI18nCache();
 }

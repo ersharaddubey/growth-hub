@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { guardAdmin } from "@/lib/admin";
-import { getDb, now } from "@/lib/db";
+import { getDb, now, nextId } from "@/lib/db";
 import { slugify } from "@/lib/utils";
 import type { FormState } from "@/app/actions/types";
 
@@ -30,12 +30,7 @@ export async function savePage(_prev: FormState, formData: FormData): Promise<Fo
   if (!slug) return { error: "Enter a URL slug using letters and numbers." };
 
   const db = await getDb();
-  const clash = await db
-    .selectFrom("pages")
-    .select("id")
-    .where("slug", "=", slug)
-    .$if(pageId !== null, (qb) => qb.where("id", "!=", pageId!))
-    .executeTakeFirst();
+  const clash = await db.pages.findOne({ slug, ...(pageId !== null ? { id: { $ne: pageId } } : {}) }, { projection: { _id: 0, id: 1 } });
   if (clash) return { error: `Another page already uses /p/${slug}.` };
 
   const values = {
@@ -47,8 +42,8 @@ export async function savePage(_prev: FormState, formData: FormData): Promise<Fo
     show_in_footer: formData.get("show_in_footer") === "on" ? 1 : 0,
     updated_at: now(),
   };
-  if (pageId) await db.updateTable("pages").set(values).where("id", "=", pageId).execute();
-  else await db.insertInto("pages").values({ ...values, created_at: now() }).execute();
+  if (pageId) await db.pages.updateOne({ id: pageId }, { $set: values });
+  else await db.pages.insertOne({ ...values, id: await nextId(db, "pages"), created_at: now() });
   redirect("/admin/pages?saved=1");
 }
 
@@ -56,7 +51,7 @@ export async function deletePage(pageId: number): Promise<FormState> {
   const guard = await guardAdmin();
   if (!guard.ok) return { error: guard.error };
   const db = await getDb();
-  await db.deleteFrom("pages").where("id", "=", pageId).execute();
+  await db.pages.deleteOne({ id: pageId });
   redirect("/admin/pages?deleted=1");
 }
 
@@ -64,7 +59,7 @@ export async function setMessageRead(messageId: number, read: boolean): Promise<
   const guard = await guardAdmin();
   if (!guard.ok) return { error: guard.error };
   const db = await getDb();
-  await db.updateTable("contact_messages").set({ is_read: read ? 1 : 0 }).where("id", "=", messageId).execute();
+  await db.contact_messages.updateOne({ id: messageId }, { $set: { is_read: read ? 1 : 0 } });
   return {};
 }
 
@@ -72,6 +67,6 @@ export async function deleteMessage(messageId: number): Promise<FormState> {
   const guard = await guardAdmin();
   if (!guard.ok) return { error: guard.error };
   const db = await getDb();
-  await db.deleteFrom("contact_messages").where("id", "=", messageId).execute();
+  await db.contact_messages.deleteOne({ id: messageId });
   return {};
 }

@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { guardAdmin, saveUpload } from "@/lib/admin";
-import { getDb, now } from "@/lib/db";
+import { getDb, now, nextId } from "@/lib/db";
 import { slugify } from "@/lib/utils";
 import type { FormState } from "@/app/actions/types";
 
@@ -47,12 +47,7 @@ export async function savePost(_prev: FormState, formData: FormData): Promise<Fo
   }
 
   const db = await getDb();
-  const clash = await db
-    .selectFrom("blog_posts")
-    .select("id")
-    .where("slug", "=", slug)
-    .$if(postId !== null, (qb) => qb.where("id", "!=", postId!))
-    .executeTakeFirst();
+  const clash = await db.blog_posts.findOne({ slug, ...(postId !== null ? { id: { $ne: postId } } : {}) }, { projection: { _id: 0, id: 1 } });
   if (clash) return { error: `Another post already uses /blog/${slug}.` };
 
   let cover: string | null | undefined;
@@ -81,8 +76,8 @@ export async function savePost(_prev: FormState, formData: FormData): Promise<Fo
     updated_at: now(),
     ...(cover !== undefined ? { cover_image: cover } : {}),
   };
-  if (postId) await db.updateTable("blog_posts").set(values).where("id", "=", postId).execute();
-  else await db.insertInto("blog_posts").values({ ...values, views: 0, created_at: now() }).execute();
+  if (postId) await db.blog_posts.updateOne({ id: postId }, { $set: values });
+  else await db.blog_posts.insertOne({ ...values, cover_image: cover ?? null, id: await nextId(db, "blog_posts"), views: 0, created_at: now() });
   redirect("/admin/blog?saved=1");
 }
 
@@ -90,6 +85,6 @@ export async function deletePost(postId: number): Promise<FormState> {
   const guard = await guardAdmin();
   if (!guard.ok) return { error: guard.error };
   const db = await getDb();
-  await db.deleteFrom("blog_posts").where("id", "=", postId).execute();
+  await db.blog_posts.deleteOne({ id: postId });
   redirect("/admin/blog?deleted=1");
 }

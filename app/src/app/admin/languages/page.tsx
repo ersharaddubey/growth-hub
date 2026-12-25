@@ -13,17 +13,13 @@ export default async function AdminLanguagesPage({ searchParams }: { searchParam
   const params = await searchParams;
   const db = await getDb();
   const [languages, counts, entries, settings] = await Promise.all([
-    db.selectFrom("languages").selectAll().orderBy("sort_order").orderBy("name").execute(),
-    db
-      .selectFrom("translations")
-      .select(["lang", (eb) => eb.fn.countAll<number>().as("n")])
-      .groupBy("lang")
-      .execute(),
+    db.languages.find({}, { projection: { _id: 0 } }).sort({ sort_order: 1, name: 1 }).toArray(),
+    db.translations.aggregate<{ _id: string; n: number }>([{ $group: { _id: "$lang", n: { $sum: 1 } } }]).toArray(),
     getTranslationEntries(),
     getSettings(),
   ]);
   const total = entries.length;
-  const translated = new Map(counts.map((c) => [c.lang, Number(c.n)]));
+  const translated = new Map(counts.map((c) => [c._id, c.n]));
 
   return (
     <>

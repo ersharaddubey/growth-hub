@@ -28,31 +28,22 @@ export default async function AdminUsersPage({
   const page = Math.max(1, Number(params.page) || 1);
   const db = await getDb();
 
-  let query = db.selectFrom("users").leftJoin("plans", "plans.id", "users.plan_id");
-  if (q) query = query.where((eb) => eb.or([eb("users.name", "like", `%${q}%`), eb("users.email", "like", `%${q}%`)]));
-  if (filter === "paid") query = query.where("users.plan_id", "is not", null).where("users.plan_expires_at", ">", now());
-  if (filter === "admin") query = query.where("users.role", "=", "admin");
-  if (filter === "banned") query = query.where("users.status", "=", "banned");
+  const like = q ? new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i") : null;
+  const match = {
+    ...(like ? { $or: [{ name: like }, { email: like }] } : {}),
+    ...(filter === "paid" ? { plan_id: { $ne: null }, plan_expires_at: { $gt: now() } } : {}),
+    ...(filter === "admin" ? { role: "admin" as const } : {}),
+    ...(filter === "banned" ? { status: "banned" as const } : {}),
+  };
 
-  const [total, rows] = await Promise.all([
-    query.select((eb) => eb.fn.countAll<number>().as("n")).executeTakeFirst(),
-    query
-      .select([
-        "users.id",
-        "users.name",
-        "users.email",
-        "users.role",
-        "users.status",
-        "users.plan_expires_at",
-        "users.created_at",
-        "plans.name as plan_name",
-      ])
-      .orderBy("users.id", "desc")
-      .limit(PER_PAGE)
-      .offset((page - 1) * PER_PAGE)
-      .execute(),
+  const [total, users, plans] = await Promise.all([
+    db.users.countDocuments(match),
+    db.users.find(match, { projection: { _id: 0, password_hash: 0 } }).sort({ id: -1 }).skip((page - 1) * PER_PAGE).limit(PER_PAGE).toArray(),
+    db.plans.find({}, { projection: { _id: 0, id: 1, name: 1 } }).toArray(),
   ]);
-  const pages = Math.max(1, Math.ceil(Number(total?.n ?? 0) / PER_PAGE));
+  const planNames = new Map(plans.map((p) => [p.id, p.name]));
+  const rows = users.map((u) => ({ ...u, plan_name: u.plan_id ? (planNames.get(u.plan_id) ?? null) : null }));
+  const pages = Math.max(1, Math.ceil(total / PER_PAGE));
   const href = (p: number) => `/admin/users?${new URLSearchParams({ ...(q ? { q } : {}), filter, page: String(p) })}`;
   const ts = now();
 
@@ -60,7 +51,7 @@ export default async function AdminUsersPage({
     <>
       <PageHeader
         title="Users"
-        description={countNoun(Number(total?.n ?? 0), "user")}
+        description={countNoun(total, "user")}
         actions={
           <ButtonLink href="/admin/users/new">
             <Plus aria-hidden />

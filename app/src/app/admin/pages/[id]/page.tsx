@@ -8,7 +8,7 @@ export const metadata = { title: "Edit page" };
 
 export default async function EditPagePage({ params }: { params: Promise<{ id: string }> }) {
   const db = await getDb();
-  const page = await db.selectFrom("pages").selectAll().where("id", "=", Number((await params).id)).executeTakeFirst();
+  const page = await db.pages.findOne({ id: Number((await params).id) }, { projection: { _id: 0 } });
   if (!page) notFound();
   return (
     <>

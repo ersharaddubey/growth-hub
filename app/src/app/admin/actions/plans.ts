@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { guardAdmin } from "@/lib/admin";
-import { getDb, now } from "@/lib/db";
+import { getDb, now, nextId } from "@/lib/db";
 import type { FormState } from "@/app/actions/types";
 
 const money = z.coerce.number().min(0, "Prices can't be negative.").max(1_000_000).transform((v) => Math.round(v * 100));
@@ -67,18 +67,10 @@ export async function savePlan(_prev: FormState, formData: FormData): Promise<Fo
   };
 
   const db = await getDb();
-  await db.transaction().execute(async (trx) => {
-    // Only one plan can be the free plan (its limits apply to visitors and free users).
-    if (isFree) {
-      await trx
-        .updateTable("plans")
-        .set({ is_free: 0 })
-        .$if(planId !== null, (qb) => qb.where("id", "!=", planId!))
-        .execute();
-    }
-    if (planId) await trx.updateTable("plans").set(values).where("id", "=", planId).execute();
-    else await trx.insertInto("plans").values({ ...values, created_at: now() }).execute();
-  });
+  // Only one plan can be the free plan (its limits apply to visitors and free users).
+  if (isFree) await db.plans.updateMany(planId !== null ? { id: { $ne: planId } } : {}, { $set: { is_free: 0 } });
+  if (planId) await db.plans.updateOne({ id: planId }, { $set: values });
+  else await db.plans.insertOne({ ...values, id: await nextId(db, "plans"), created_at: now() });
   redirect("/admin/plans?saved=1");
 }
 
@@ -86,15 +78,10 @@ export async function deletePlan(planId: number): Promise<FormState> {
   const guard = await guardAdmin();
   if (!guard.ok) return { error: guard.error };
   const db = await getDb();
-  const inUse = await db
-    .selectFrom("users")
-    .select((eb) => eb.fn.countAll<number>().as("n"))
-    .where("plan_id", "=", planId)
-    .where("plan_expires_at", ">", now())
-    .executeTakeFirst();
-  if (Number(inUse?.n) > 0) {
-    return { error: `${inUse?.n} user(s) are on this plan. Hide it instead by switching off "Show on pricing page".` };
+  const inUse = await db.users.countDocuments({ plan_id: planId, plan_expires_at: { $gt: now() } });
+  if (inUse > 0) {
+    return { error: `${inUse} user(s) are on this plan. Hide it instead by switching off "Show on pricing page".` };
   }
-  await db.deleteFrom("plans").where("id", "=", planId).execute();
+  await db.plans.deleteOne({ id: planId });
   redirect("/admin/plans?deleted=1");
 }

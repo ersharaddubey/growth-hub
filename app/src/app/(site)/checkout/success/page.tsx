@@ -26,11 +26,8 @@ export default async function CheckoutSuccessPage({
   }
   // Re-read the plan columns: the session user was loaded before the payment was confirmed.
   const db = await getDb();
-  const fresh = await db
-    .selectFrom("users")
-    .select(["plan_id", "plan_expires_at"])
-    .where("id", "=", user.id)
-    .executeTakeFirstOrThrow();
+  const fresh = await db.users.findOne({ id: user.id }, { projection: { _id: 0, plan_id: 1, plan_expires_at: 1 } });
+  if (!fresh) throw new Error("Account not found.");
   const [entitlements, t, { code: lc }] = await Promise.all([getEntitlements({ ...user, ...fresh }), getT(), getLocale()]);
 
   return (

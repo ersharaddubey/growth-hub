@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { sql } from "kysely";
 import { Card, PageHeader } from "@/components/admin/ui";
 import { Badge } from "@/components/ui/badge";
 import { isDemoMode, storageDir } from "@/lib/config";
@@ -19,25 +18,20 @@ export const metadata = { title: "System" };
 export default async function SystemPage() {
   const db = await getDb();
   const settings = await getSettings();
-  const migrations = await sql<{ name: string; timestamp: string }>`select name, timestamp from kysely_migration order by name`
-    .execute(db)
-    .then((r) => r.rows)
-    .catch(() => []);
   const driver = dbDriver();
 
   const info: Array<[string, ReactNode]> = [
     ["Application version", APP_VERSION],
     ["Node.js", process.versions.node],
-    ["Database", driver === "mysql" ? "MySQL / MariaDB" : "SQLite"],
+    ["Database", driver === "mongodb" ? "MongoDB" : "Not configured"],
     ["Storage folder", <code key="s" className="font-mono text-xs break-all">{storageDir()}</code>],
     ["Environment", process.env.NODE_ENV],
     ["Demo mode", isDemoMode() ? <Badge key="d" tone="warning">On</Badge> : "Off"],
     ["Email", mailConfigured(settings) ? <Badge key="e" tone="success">Configured</Badge> : <Badge key="e">Not configured</Badge>],
   ];
 
-  const count = (row: { n: number | string | bigint } | undefined) => Number(row?.n ?? 0);
   const rows = (table: "workspaces" | "workspace_members" | "channels" | "posts" | "post_targets" | "media" | "rss_feeds" | "short_links" | "alert_log") =>
-    db.selectFrom(table).select((eb) => eb.fn.countAll<number>().as("n")).executeTakeFirst().then(count);
+    db[table].countDocuments();
   const nowIso = new Date().toISOString();
   const [scheduler, secret, workspaceRows, memberRows, channelRows, expiredChannels, postRows, targetRows, dueRows, publishedRows, failedRows, mediaRows, feedRows, linkRows, alertRows, jobRows] =
     await Promise.all([
@@ -46,23 +40,17 @@ export default async function SystemPage() {
       rows("workspaces"),
       rows("workspace_members"),
       rows("channels"),
-      db.selectFrom("channels").select((eb) => eb.fn.countAll<number>().as("n")).where("status", "in", ["expired", "error"]).executeTakeFirst().then(count),
+      db.channels.countDocuments({ status: { $in: ["expired", "error"] } }),
       rows("posts"),
       rows("post_targets"),
-      db
-        .selectFrom("post_targets")
-        .select((eb) => eb.fn.countAll<number>().as("n"))
-        .where("status", "=", "scheduled")
-        .where("next_attempt_at", "<=", nowIso)
-        .executeTakeFirst()
-        .then(count),
-      db.selectFrom("post_targets").select((eb) => eb.fn.countAll<number>().as("n")).where("status", "=", "published").executeTakeFirst().then(count),
-      db.selectFrom("post_targets").select((eb) => eb.fn.countAll<number>().as("n")).where("status", "in", ["failed", "needs_reauth"]).executeTakeFirst().then(count),
+      db.post_targets.countDocuments({ status: "scheduled", next_attempt_at: { $lte: nowIso } }),
+      db.post_targets.countDocuments({ status: "published" }),
+      db.post_targets.countDocuments({ status: { $in: ["failed", "needs_reauth"] } }),
       rows("media"),
       rows("rss_feeds"),
       rows("short_links"),
       rows("alert_log"),
-      db.selectFrom("settings").select(["key", "value"]).where("key", "like", "job_next:%").execute(),
+      db.settings.find({ key: { $regex: "^job_next:" } }, { projection: { _id: 0 } }).toArray(),
     ]);
   const jobSetting = new Map(jobRows.map((r) => [r.key, r.value]));
   const jobNotes: Record<string, string> = {
@@ -221,17 +209,6 @@ export default async function SystemPage() {
             ))}
           </dl>
           <p className="mt-3 text-xs text-muted">Notification log entries are kept for 90 days; posts, media and analytics while their workspace exists.</p>
-        </Card>
-        <Card title="Database migrations">
-          <p className="mb-3 text-sm text-muted">Migrations run automatically after an update. These have been applied:</p>
-          <ul className="space-y-1.5 font-mono text-xs">
-            {migrations.map((m) => (
-              <li key={m.name} className="flex justify-between gap-3">
-                <span>{m.name}</span>
-                <span className="text-muted">{String(m.timestamp).slice(0, 10)}</span>
-              </li>
-            ))}
-          </ul>
         </Card>
         <Card title="Maintenance">
           <div className="space-y-6">

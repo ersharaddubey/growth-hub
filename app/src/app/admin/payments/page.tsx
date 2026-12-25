@@ -18,35 +18,21 @@ export default async function AdminPaymentsPage({ searchParams }: { searchParams
   const page = Math.max(1, Number(params.page) || 1);
   const db = await getDb();
 
-  let query = db
-    .selectFrom("payments")
-    .leftJoin("users", "users.id", "payments.user_id")
-    .leftJoin("plans", "plans.id", "payments.plan_id");
-  if (status !== "all") query = query.where("payments.status", "=", status as "paid" | "pending" | "rejected");
+  const match = status !== "all" ? { status: status as "paid" | "pending" | "rejected" } : {};
 
-  const [total, rows] = await Promise.all([
-    query.select((eb) => eb.fn.countAll<number>().as("n")).executeTakeFirst(),
-    query
-      .select([
-        "payments.id",
-        "payments.amount",
-        "payments.currency",
-        "payments.billing_cycle",
-        "payments.provider",
-        "payments.provider_ref",
-        "payments.status",
-        "payments.note",
-        "payments.created_at",
-        "users.id as user_id",
-        "users.email",
-        "plans.name as plan_name",
-      ])
-      .orderBy("payments.id", "desc")
-      .limit(PER_PAGE)
-      .offset((page - 1) * PER_PAGE)
-      .execute(),
+  const [total, payments] = await Promise.all([
+    db.payments.countDocuments(match),
+    db.payments.find(match, { projection: { _id: 0 } }).sort({ id: -1 }).skip((page - 1) * PER_PAGE).limit(PER_PAGE).toArray(),
   ]);
-  const pages = Math.max(1, Math.ceil(Number(total?.n ?? 0) / PER_PAGE));
+  const [users, plans] = await Promise.all([
+    db.users.find({ id: { $in: payments.map((p) => p.user_id) } }, { projection: { _id: 0, id: 1, email: 1 } }).toArray(),
+    db.plans.find({ id: { $in: payments.map((p) => p.plan_id) } }, { projection: { _id: 0, id: 1, name: 1 } }).toArray(),
+  ]);
+  const emails = new Map(users.map((u) => [u.id, u.email]));
+  const planNames = new Map(plans.map((p) => [p.id, p.name]));
+  // A deleted user keeps their payments: user_id is then null here ("Deleted user" in the table).
+  const rows = payments.map((p) => ({ ...p, user_id: emails.has(p.user_id) ? p.user_id : null, email: emails.get(p.user_id) ?? null, plan_name: planNames.get(p.plan_id) ?? null }));
+  const pages = Math.max(1, Math.ceil(total / PER_PAGE));
 
   return (
     <>

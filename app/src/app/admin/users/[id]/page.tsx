@@ -18,34 +18,35 @@ export const metadata = { title: "Edit user" };
 export default async function EditUserPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ created?: string }> }) {
   const [{ id }, { created }] = await Promise.all([params, searchParams]);
   const db = await getDb();
-  const user = await db.selectFrom("users").selectAll().where("id", "=", Number(id)).executeTakeFirst();
+  const user = await db.users.findOne({ id: Number(id) }, { projection: { _id: 0 } });
   if (!user) notFound();
   const [me, plans, payments, workspaces, channelsUsed, seats, usage, entitlements] = await Promise.all([
     getCurrentUser(),
     getAllPlans(),
-    db.selectFrom("payments").selectAll().where("user_id", "=", user.id).orderBy("id", "desc").limit(20).execute(),
-    db
-      .selectFrom("workspace_members as m")
-      .innerJoin("workspaces as w", "w.id", "m.workspace_id")
-      .select(["w.id", "w.name", "w.owner_id", "w.is_personal", "m.role"])
-      .where("m.user_id", "=", user.id)
-      .orderBy("w.id")
-      .limit(100)
-      .execute(),
+    db.payments.find({ user_id: user.id }, { projection: { _id: 0 } }).sort({ id: -1 }).limit(20).toArray(),
+    db.workspace_members
+      .aggregate<{ id: number; name: string; owner_id: number; is_personal: number; role: string }>([
+        { $match: { user_id: user.id } },
+        { $lookup: { from: "workspaces", localField: "workspace_id", foreignField: "id", as: "w" } },
+        { $unwind: "$w" },
+        { $project: { _id: 0, id: "$w.id", name: "$w.name", owner_id: "$w.owner_id", is_personal: "$w.is_personal", role: 1 } },
+        { $sort: { id: 1 } },
+        { $limit: 100 },
+      ])
+      .toArray(),
     countOwnerChannels(user.id),
     countSeats(user.id),
     getUsage(user.id),
     getEntitlements(user),
   ]);
   const wsIds = workspaces.map((w) => w.id);
-  const [channelCounts, postCounts] = wsIds.length
-    ? await Promise.all([
-        db.selectFrom("channels").select(["workspace_id", (eb) => eb.fn.countAll<number>().as("n")]).where("workspace_id", "in", wsIds).where("status", "!=", "disconnected").groupBy("workspace_id").execute(),
-        db.selectFrom("posts").select(["workspace_id", (eb) => eb.fn.countAll<number>().as("n")]).where("workspace_id", "in", wsIds).groupBy("workspace_id").execute(),
-      ])
-    : [[], []];
-  const channelsIn = new Map(channelCounts.map((r) => [r.workspace_id, Number(r.n)]));
-  const postsIn = new Map(postCounts.map((r) => [r.workspace_id, Number(r.n)]));
+  const perWorkspace = [{ $group: { _id: "$workspace_id", n: { $sum: 1 } } }];
+  const [channelCounts, postCounts] = await Promise.all([
+    db.channels.aggregate<{ _id: number; n: number }>([{ $match: { workspace_id: { $in: wsIds }, status: { $ne: "disconnected" } } }, ...perWorkspace]).toArray(),
+    db.posts.aggregate<{ _id: number; n: number }>([{ $match: { workspace_id: { $in: wsIds } } }, ...perWorkspace]).toArray(),
+  ]);
+  const channelsIn = new Map(channelCounts.map((r) => [r._id, r.n]));
+  const postsIn = new Map(postCounts.map((r) => [r._id, r.n]));
   const limit = (n: number) => (n ? `/ ${n.toLocaleString("en-US")}` : "· unlimited");
   const x = xLimit(entitlements.maxXPostsMonthly);
   const postsLimit = entitlements.maxScheduledMonthly;

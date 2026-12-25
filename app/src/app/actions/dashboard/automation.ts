@@ -131,14 +131,11 @@ export async function setEvergreenAction(_prev: FormState, formData: FormData): 
   const t = await getT();
   const on = str(formData.get("on")) === "1";
   const db = await getDb();
-  const res = await db
-    .updateTable("posts")
-    .set({ is_evergreen: on ? 1 : 0, updated_at: now() })
-    .where("id", "=", idOf(formData.get("post_id")))
-    .where("workspace_id", "=", guard.workspace.id)
-    .where("source", "!=", "recycle")
-    .executeTakeFirst();
-  if (!Number(res.numUpdatedRows)) return { error: t("dash.approvals.err.notFound") };
+  const res = await db.posts.updateOne(
+    { id: idOf(formData.get("post_id")), workspace_id: guard.workspace.id, source: { $ne: "recycle" } },
+    { $set: { is_evergreen: on ? 1 : 0, updated_at: now() } },
+  );
+  if (!res.matchedCount) return { error: t("dash.approvals.err.notFound") };
   return { success: t(on ? "dash.recycle.marked" : "dash.recycle.unmarked") };
 }
 

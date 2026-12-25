@@ -20,7 +20,7 @@ export async function transferOwnershipAction(_prev: FormState, formData: FormDa
   if (guard.role !== "owner") return { error: t("dash.team.err.role") };
   if (!rateLimit(`transfer:${guard.user.id}`, 5, 60 * 60_000)) return { error: t("dash.team.err.attempts") };
   const db = await getDb();
-  const me = await db.selectFrom("users").select("password_hash").where("id", "=", guard.user.id).executeTakeFirst();
+  const me = await db.users.findOne({ id: guard.user.id }, { projection: { _id: 0, password_hash: 1 } });
   if (!me || !(await verifyPassword(str(formData.get("password")), me.password_hash))) return { error: t("dash.team.err.password") };
   const result = await transferOwnership(guard.workspace, idOf(formData.get("user_id")));
   if (!result.ok) return { error: t(result.error === "personal" ? "dash.team.err.personal" : "dash.team.err.notFound") };

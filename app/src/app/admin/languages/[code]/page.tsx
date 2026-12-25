@@ -22,7 +22,7 @@ export default async function TranslateLanguagePage({
 }) {
   const [{ code }, query] = await Promise.all([params, searchParams]);
   const db = await getDb();
-  const language = await db.selectFrom("languages").selectAll().where("code", "=", code).executeTakeFirst();
+  const language = await db.languages.findOne({ code }, { projection: { _id: 0 } });
   if (!language) notFound();
 
   const group: TranslationGroup = TRANSLATION_GROUPS.some((g) => g.id === query.group) ? (query.group as TranslationGroup) : "interface";
@@ -32,7 +32,7 @@ export default async function TranslateLanguagePage({
 
   const [entries, saved] = await Promise.all([
     getTranslationEntries(),
-    db.selectFrom("translations").select(["key", "value"]).where("lang", "=", code).execute(),
+    db.translations.find({ lang: code }, { projection: { _id: 0, key: 1, value: 1 } }).toArray(),
   ]);
   const values = new Map(saved.map((r) => [r.key, r.value]));
   const groupStats = TRANSLATION_GROUPS.map((g) => {

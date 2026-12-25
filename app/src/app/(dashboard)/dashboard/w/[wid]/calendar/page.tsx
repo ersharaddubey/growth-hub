@@ -42,7 +42,7 @@ export default async function CalendarPage({ params, searchParams }: { params: P
   const posts = await listPosts(workspace.id, { from: toUtc(startDay), to: toUtc(endDay), channelId, label: query.label || undefined, status, limit: 1000 });
 
   const db = await getDb();
-  const labelRows = await db.selectFrom("posts").select("labels").where("workspace_id", "=", workspace.id).where("labels", "!=", "[]").limit(500).execute();
+  const labelRows = await db.posts.find({ workspace_id: workspace.id, labels: { $ne: "[]" } }, { projection: { _id: 0, labels: 1 } }).limit(500).toArray();
   const labels = [...new Set(labelRows.flatMap((r) => parseJsonList(r.labels)))].sort().slice(0, 100);
   const firstMedia = posts.map((p) => p.content.mediaIds[0]).filter((id): id is number => Boolean(id));
   const thumbs = new Map((await getMediaItems(workspace.id, firstMedia)).filter((m) => m.kind !== "video").map((m) => [m.id, m.url]));

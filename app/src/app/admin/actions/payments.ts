@@ -16,11 +16,6 @@ export async function rejectPayment(paymentId: number): Promise<FormState> {
   const guard = await guardAdmin();
   if (!guard.ok) return { error: guard.error };
   const db = await getDb();
-  const result = await db
-    .updateTable("payments")
-    .set({ status: "rejected" })
-    .where("id", "=", paymentId)
-    .where("status", "=", "pending")
-    .executeTakeFirst();
-  return Number(result.numUpdatedRows) ? { success: "Payment rejected." } : { error: "This payment is no longer pending." };
+  const result = await db.payments.updateOne({ id: paymentId, status: "pending" }, { $set: { status: "rejected" } });
+  return result.modifiedCount ? { success: "Payment rejected." } : { error: "This payment is no longer pending." };
 }

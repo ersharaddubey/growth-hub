@@ -17,7 +17,7 @@ export interface Requirement {
 
 const STEPS = ["Requirements", "Database", "Site & admin"] as const;
 
-export function InstallWizard({ requirements }: { requirements: Requirement[]; sqliteSupported?: boolean }) {
+export function InstallWizard({ requirements }: { requirements: Requirement[] }) {
   const [step, setStep] = useState(0);
   const [result, setResult] = useState<InstallResult | null>(null);
   const [dbOk, setDbOk] = useState(false);

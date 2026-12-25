@@ -22,12 +22,13 @@ const usd = (micros: number) => `$${(micros / 1_000_000).toFixed(2)}`;
 export default async function PlatformsPage() {
   const [settings, simulated] = await Promise.all([getSettings(), ensureDrivers()]);
   const db = await getDb();
-  const channelRows = await db
-    .selectFrom("channels")
-    .select(["platform", "status", (eb) => eb.fn.countAll<number>().as("n")])
-    .where("status", "!=", "disconnected")
-    .groupBy(["platform", "status"])
-    .execute();
+  const channelRows = await db.channels
+    .aggregate<{ platform: string; status: string; n: number }>([
+      { $match: { status: { $ne: "disconnected" } } },
+      { $group: { _id: { platform: "$platform", status: "$status" }, n: { $sum: 1 } } },
+      { $project: { _id: 0, platform: "$_id.platform", status: "$_id.status", n: 1 } },
+    ])
+    .toArray();
   const counts = new Map<string, { total: number; failing: number }>();
   for (const r of channelRows) {
     const c = counts.get(r.platform) ?? { total: 0, failing: 0 };

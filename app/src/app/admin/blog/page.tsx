@@ -21,17 +21,11 @@ export default async function AdminBlogPage({
   const page = Math.max(1, Number.parseInt(params.page ?? "1", 10) || 1);
   const db = await getDb();
   const [posts, count, settings] = await Promise.all([
-    db
-      .selectFrom("blog_posts")
-      .select(["id", "slug", "title", "status", "published_at", "views", "updated_at"])
-      .orderBy("created_at", "desc")
-      .limit(PER_PAGE)
-      .offset((page - 1) * PER_PAGE)
-      .execute(),
-    db.selectFrom("blog_posts").select((eb) => eb.fn.countAll<number>().as("n")).executeTakeFirst(),
+    db.blog_posts.find({}, { projection: { _id: 0 } }).sort({ created_at: -1 }).skip((page - 1) * PER_PAGE).limit(PER_PAGE).toArray(),
+    db.blog_posts.countDocuments(),
     getSettings(),
   ]);
-  const pages = Math.max(1, Math.ceil(Number(count?.n ?? 0) / PER_PAGE));
+  const pages = Math.max(1, Math.ceil(count / PER_PAGE));
   const current = now();
 
   return (

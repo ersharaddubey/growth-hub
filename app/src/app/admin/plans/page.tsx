@@ -14,14 +14,10 @@ export const metadata = { title: "Plans" };
 export default async function AdminPlansPage({ searchParams }: { searchParams: Promise<{ saved?: string; deleted?: string }> }) {
   const [plans, settings, params] = await Promise.all([getAllPlans(), getSettings(), searchParams]);
   const db = await getDb();
-  const counts = await db
-    .selectFrom("users")
-    .select(["plan_id", (eb) => eb.fn.countAll<number>().as("n")])
-    .where("plan_id", "is not", null)
-    .where("plan_expires_at", ">", now())
-    .groupBy("plan_id")
-    .execute();
-  const subscribers = new Map(counts.map((c) => [c.plan_id, Number(c.n)]));
+  const counts = await db.users
+    .aggregate<{ _id: number; n: number }>([{ $match: { plan_id: { $ne: null }, plan_expires_at: { $gt: now() } } }, { $group: { _id: "$plan_id", n: { $sum: 1 } } }])
+    .toArray();
+  const subscribers = new Map(counts.map((c) => [c._id, c.n]));
 
   return (
     <>

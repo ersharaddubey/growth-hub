@@ -31,33 +31,11 @@ MONGODB_URI=mongodb+srv://user:pass@cluster.mongodb.net/growth-hub
 
 Optional: `DB_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `APP_INSTALLED=true`.
 
-## Remaining work (important)
+## Status
 
-Most files under `src/lib/` and route handlers still use the **old Kysely API**:
+All queries use the MongoDB driver. Not ported yet: the demo data seed (`DEMO_SEED`).
 
-```ts
-db.selectFrom("users").where(...).execute()
-db.insertInto("posts").values(...).execute()
-```
-
-Those must be rewritten to the Mongo collections API returned by `getDb()`:
-
-```ts
-const db = await getDb();
-await db.users.findOne({ email });
-await db.users.insertOne({ id: await nextId(db, "users"), ... });
-await db.posts.find({ workspace_id }).sort({ created_at: -1 }).toArray();
-await db.posts.updateOne({ id }, { $set: { status: "published" } });
-```
-
-Priority order for porting:
-
-1. `auth/*` (done for session)
-2. `plans.ts`, `workspaces.ts`, `channels.ts`, `posts.ts`
-3. `engine/*`, `jobs/*`
-4. Admin / dashboard / API routes
-
-Until those are ported, `npm run build` / runtime will fail on the remaining Kysely calls.
+Multi-document changes that used SQL transactions now run as separate writes.
 
 ## IDs
 

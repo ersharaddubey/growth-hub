@@ -12,16 +12,10 @@ export default async function AdminMessagesPage({ searchParams }: { searchParams
   const page = Math.max(1, Number((await searchParams).page) || 1);
   const db = await getDb();
   const [total, messages] = await Promise.all([
-    db.selectFrom("contact_messages").select((eb) => eb.fn.countAll<number>().as("n")).executeTakeFirst(),
-    db
-      .selectFrom("contact_messages")
-      .selectAll()
-      .orderBy("id", "desc")
-      .limit(PER_PAGE)
-      .offset((page - 1) * PER_PAGE)
-      .execute(),
+    db.contact_messages.countDocuments(),
+    db.contact_messages.find({}, { projection: { _id: 0 } }).sort({ id: -1 }).skip((page - 1) * PER_PAGE).limit(PER_PAGE).toArray(),
   ]);
-  const pages = Math.max(1, Math.ceil(Number(total?.n ?? 0) / PER_PAGE));
+  const pages = Math.max(1, Math.ceil(total / PER_PAGE));
 
   return (
     <>
