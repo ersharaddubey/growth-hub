@@ -1,6 +1,6 @@
 import "server-only";
 import { getDb, nextId, now } from "./db";
-import type { NotifyChannelRow } from "./db/schema";
+import type { NotifyChannelRow } from "./db/types";
 import { isNotifyChannelType, normalizeNotifyConfig, normalizeNotifyEvents, parseJson } from "@/social/normalize";
 import type { NotifyChannelType, NotifyConfigByType, NotifyEvent } from "@/social/types";
 
