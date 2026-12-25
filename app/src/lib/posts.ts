@@ -1,6 +1,6 @@
 import "server-only";
 import { getDb, nextId, now } from "./db";
-import type { PostRow, PostTargetRow } from "./db/schema";
+import type { PostRow, PostTargetRow } from "./db/types";
 import { getWorkspaceChannels, type ChannelRecord } from "./channels";
 import { getEntitlementsForUserId } from "./plans";
 import { checkQuotaAlerts } from "./notify/quota";
