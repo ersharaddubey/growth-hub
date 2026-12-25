@@ -35,7 +35,7 @@ function api<T = Record<string, unknown>>(ctx: DriverContext, path: string, toke
 
 function basicAuth(ctx: DriverContext): Record<string, string> {
   const app = requireApp(ctx, P);
-  return { Authorization: `Basic ${btoa(`${app.clientId}:${app.clientSecret}`)}` };
+  return { Authorization: `Basic ${btoa(`${encodeURIComponent(app.clientId)}:${encodeURIComponent(app.clientSecret)}`)}` };
 }
 
 async function tokenRequest(ctx: DriverContext, form: Record<string, string>) {
@@ -212,6 +212,7 @@ export const pinterestDriver: PlatformDriver = {
     const token = accessToken(input.channel);
     const since = Date.parse(input.since);
     const expected = input.content.text.trim();
+    if (!expected) return null;
     let bookmark = "";
     for (let page = 0; page < 3; page++) {
       const res = await api(ctx, `/boards/${encodeURIComponent(boardId(input.channel))}/pins`, token, {
