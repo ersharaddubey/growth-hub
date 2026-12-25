@@ -2,7 +2,7 @@ import "server-only";
 import crypto from "node:crypto";
 import { sign, verifySignature } from "@/lib/crypto";
 import { getDb, now, nextId } from "@/lib/db";
-import type { MediaRow } from "@/lib/db/schema";
+import type { MediaRow } from "@/lib/db/types";
 import { getSettings } from "@/lib/settings";
 import { mediaKindOf, mergeContent, normalizeOverride, normalizePostContent, parseJson } from "@/social/normalize";
 import type { MediaAsset, MediaInfo, MediaKind } from "@/social/types";
