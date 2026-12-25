@@ -2,7 +2,7 @@ import Link from "next/link";
 import { CircleCheck, CircleDashed } from "lucide-react";
 import { Card, EmptyState, PageHeader, StatCard, Table, Td } from "@/components/admin/ui";
 import { Badge } from "@/components/ui/badge";
-import { getDb, now } from "@/lib/db";
+import { getDb, now, type PaymentDoc } from "@/lib/db";
 import { periodRange } from "@/lib/periods";
 import { mailConfigured } from "@/lib/mail";
 import { enabledGateways } from "@/lib/payments";
@@ -31,68 +31,49 @@ export default async function AdminDashboard() {
   const last30 = periodRange(30);
   const since14 = daysAgo(13);
 
-  const [users, newUsers, premium, revenue, published30, daily, topWorkspaces, workspaces, channels, recentUsers, recentPayments, pendingOffline, unread] =
+  const [users, newUsers, premium, revenueRows, published30, daily, topWorkspaces, workspaces, channels, recentUsers, recentPayments, pendingOffline, unread] =
     await Promise.all([
-      db.selectFrom("users").select((eb) => eb.fn.countAll<number>().as("n")).executeTakeFirst(),
-      db
-        .selectFrom("users")
-        .select((eb) => eb.fn.countAll<number>().as("n"))
-        .where("created_at", ">=", daysAgoIso(30))
-        .executeTakeFirst(),
-      db
-        .selectFrom("users")
-        .select((eb) => eb.fn.countAll<number>().as("n"))
-        .where("plan_id", "is not", null)
-        .where("plan_expires_at", ">", now())
-        .executeTakeFirst(),
-      db
-        .selectFrom("payments")
-        .select((eb) => eb.fn.sum<number>("amount").as("total"))
-        .where("status", "=", "paid")
-        .where("currency", "=", settings.currency)
-        .where("created_at", ">=", monthStart)
-        .executeTakeFirst(),
+      db.users.countDocuments(),
+      db.users.countDocuments({ created_at: { $gte: daysAgoIso(30) } }),
+      db.users.countDocuments({ plan_id: { $ne: null }, plan_expires_at: { $gt: now() } }),
+      db.payments
+        .aggregate<{ total: number }>([
+          { $match: { status: "paid", currency: settings.currency, created_at: { $gte: monthStart } } },
+          { $group: { _id: null, total: { $sum: "$amount" } } },
+        ])
+        .toArray(),
       // Publications: one post_targets row per post and channel.
-      db
-        .selectFrom("post_targets")
-        .select((eb) => eb.fn.countAll<number>().as("total"))
-        .where("status", "=", "published")
-        .where("published_at", ">=", `${last30.fromDay}T00:00:00.000Z`)
-        .executeTakeFirst(),
-      db
-        .selectFrom("post_targets")
-        .select("published_at")
-        .where("status", "=", "published")
-        .where("published_at", ">=", `${since14}T00:00:00.000Z`)
-        .execute(),
-      db
-        .selectFrom("channels")
-        .innerJoin("workspaces", "workspaces.id", "channels.workspace_id")
-        .innerJoin("users", "users.id", "workspaces.owner_id")
-        .select(["workspaces.id", "workspaces.name", "users.email", (eb) => eb.fn.countAll<number>().as("total")])
-        .where("channels.status", "!=", "disconnected")
-        .groupBy(["workspaces.id", "workspaces.name", "users.email"])
-        .orderBy("total", "desc")
-        .limit(8)
-        .execute(),
-      db.selectFrom("workspaces").select((eb) => eb.fn.countAll<number>().as("n")).executeTakeFirst(),
-      db.selectFrom("channels").select((eb) => eb.fn.countAll<number>().as("n")).where("status", "!=", "disconnected").executeTakeFirst(),
-      db.selectFrom("users").select(["id", "name", "email", "created_at", "role"]).orderBy("id", "desc").limit(6).execute(),
-      db
-        .selectFrom("payments")
-        .innerJoin("users", "users.id", "payments.user_id")
-        .select(["payments.id", "payments.amount", "payments.currency", "payments.status", "payments.created_at", "users.email"])
-        .orderBy("payments.id", "desc")
-        .limit(6)
-        .execute(),
-      db
-        .selectFrom("payments")
-        .select((eb) => eb.fn.countAll<number>().as("n"))
-        .where("provider", "=", "offline")
-        .where("status", "=", "pending")
-        .executeTakeFirst(),
-      db.selectFrom("contact_messages").select((eb) => eb.fn.countAll<number>().as("n")).where("is_read", "=", 0).executeTakeFirst(),
+      db.post_targets.countDocuments({ status: "published", published_at: { $gte: `${last30.fromDay}T00:00:00.000Z` } }),
+      db.post_targets.find({ status: "published", published_at: { $gte: `${since14}T00:00:00.000Z` } }).toArray(),
+      db.channels
+        .aggregate<{ id: number; name: string; email: string; total: number }>([
+          { $match: { status: { $ne: "disconnected" } } },
+          { $group: { _id: "$workspace_id", total: { $sum: 1 } } },
+          { $lookup: { from: "workspaces", localField: "_id", foreignField: "id", as: "w" } },
+          { $unwind: "$w" },
+          { $lookup: { from: "users", localField: "w.owner_id", foreignField: "id", as: "u" } },
+          { $unwind: "$u" },
+          { $sort: { total: -1, _id: 1 } },
+          { $limit: 8 },
+          { $project: { _id: 0, id: "$_id", name: "$w.name", email: "$u.email", total: 1 } },
+        ])
+        .toArray(),
+      db.workspaces.countDocuments(),
+      db.channels.countDocuments({ status: { $ne: "disconnected" } }),
+      db.users.find().sort({ id: -1 }).limit(6).toArray(),
+      db.payments
+        .aggregate<PaymentDoc & { email: string }>([
+          { $sort: { id: -1 } },
+          { $lookup: { from: "users", localField: "user_id", foreignField: "id", as: "u" } },
+          { $unwind: "$u" },
+          { $limit: 6 },
+          { $addFields: { email: "$u.email" } },
+        ])
+        .toArray(),
+      db.payments.countDocuments({ provider: "offline", status: "pending" }),
+      db.contact_messages.countDocuments({ is_read: 0 }),
     ]);
+  const revenue = revenueRows[0]?.total ?? 0;
 
   const byDay = new Map<string, number>();
   for (const row of daily) {
@@ -111,7 +92,7 @@ export default async function AdminDashboard() {
     { done: Boolean(settings.logo) || settings.site_name !== "Growth Hub", label: "Add your brand name and logo", href: "/admin/settings/general" },
     { done: enabledGateways(settings).length > 0, label: "Connect a payment gateway", href: "/admin/settings/payments" },
     { done: mailConfigured(settings), label: "Configure email (SMTP)", href: "/admin/settings/email" },
-    { done: Number(channels?.n ?? 0) > 0, label: "Connect your first social channel in the dashboard", href: "/dashboard" },
+    { done: channels > 0, label: "Connect your first social channel in the dashboard", href: "/dashboard" },
   ];
   const remaining = checklist.filter((c) => !c.done);
 
@@ -119,29 +100,29 @@ export default async function AdminDashboard() {
     <>
       <PageHeader title="Dashboard" description={`Overview of ${settings.site_name}.`} />
 
-      {Number(pendingOffline?.n) > 0 || Number(unread?.n) > 0 ? (
+      {pendingOffline > 0 || unread > 0 ? (
         <div className="mb-6 flex flex-wrap gap-3">
-          {Number(pendingOffline?.n) > 0 ? (
+          {pendingOffline > 0 ? (
             <Link href="/admin/payments?status=pending" className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-sm font-medium text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
-              {pendingOffline?.n} bank transfer{Number(pendingOffline?.n) > 1 ? "s" : ""} waiting for approval
+              {pendingOffline} bank transfer{pendingOffline > 1 ? "s" : ""} waiting for approval
             </Link>
           ) : null}
-          {Number(unread?.n) > 0 ? (
+          {unread > 0 ? (
             <Link href="/admin/messages" className="rounded-lg border border-primary-line bg-primary-soft px-4 py-2 text-sm font-medium">
-              {unread?.n} unread message{Number(unread?.n) > 1 ? "s" : ""}
+              {unread} unread message{unread > 1 ? "s" : ""}
             </Link>
           ) : null}
         </div>
       ) : null}
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Users" value={Number(users?.n ?? 0).toLocaleString("en-US")} hint={`${Number(newUsers?.n ?? 0)} joined in the last 30 days`} />
-        <StatCard label="Active paid plans" value={Number(premium?.n ?? 0).toLocaleString("en-US")} />
-        <StatCard label="Revenue this month" value={formatMoney(Number(revenue?.total ?? 0), settings.currency)} hint={`Payments in ${settings.currency}`} />
+        <StatCard label="Users" value={users.toLocaleString("en-US")} hint={`${newUsers} joined in the last 30 days`} />
+        <StatCard label="Active paid plans" value={premium.toLocaleString("en-US")} />
+        <StatCard label="Revenue this month" value={formatMoney(revenue, settings.currency)} hint={`Payments in ${settings.currency}`} />
         <StatCard
           label="Posts published, 30 days"
-          value={Number(published30?.total ?? 0).toLocaleString("en-US")}
-          hint={`${countNoun(Number(workspaces?.n ?? 0), "workspace")}, ${countNoun(Number(channels?.n ?? 0), "connected channel")}`}
+          value={published30.toLocaleString("en-US")}
+          hint={`${countNoun(workspaces, "workspace")}, ${countNoun(channels, "connected channel")}`}
         />
       </div>
 

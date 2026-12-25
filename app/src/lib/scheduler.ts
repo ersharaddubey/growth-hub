@@ -42,22 +42,13 @@ const KEY = {
 
 export async function readRaw(key: string): Promise<string | null> {
   const db = await getDb();
-  const row = await db.selectFrom("settings").select("value").where("key", "=", key).executeTakeFirst();
+  const row = await db.settings.findOne({ key });
   return row?.value ?? null;
 }
 
 export async function writeRaw(key: string, value: string | null): Promise<void> {
   const db = await getDb();
-  const exists = await db.selectFrom("settings").select("key").where("key", "=", key).executeTakeFirst();
-  if (exists) {
-    await db.updateTable("settings").set({ value }).where("key", "=", key).execute();
-    return;
-  }
-  try {
-    await db.insertInto("settings").values({ key, value }).execute();
-  } catch {
-    await db.updateTable("settings").set({ value }).where("key", "=", key).execute();
-  }
+  await db.settings.updateOne({ key }, { $set: { value } }, { upsert: true });
 }
 
 /** The example value shipped in ecosystem.config.cjs / docker-compose.yml: never accepted. */
@@ -76,13 +67,11 @@ export async function getCronSecret(): Promise<string> {
   if (stored) return stored;
   const secret = crypto.randomBytes(24).toString("base64url");
   const db = await getDb();
-  try {
-    await db.insertInto("settings").values({ key: KEY.cronSecret, value: secret }).execute();
-    return secret;
-  } catch {
-    // Another request created it at the same moment.
-    return (await readRaw(KEY.cronSecret)) ?? secret;
-  }
+  // $setOnInsert keeps the value of a request that created it at the same moment.
+  await db.settings.updateOne({ key: KEY.cronSecret }, { $setOnInsert: { value: secret } }, { upsert: true });
+  // A row with an empty value is filled in.
+  await db.settings.updateOne({ key: KEY.cronSecret, value: { $in: [null, ""] } }, { $set: { value: secret } });
+  return (await readRaw(KEY.cronSecret)) ?? secret;
 }
 
 /** Replace the stored secret (no effect while CRON_SECRET is set in the environment). */
@@ -146,27 +135,17 @@ async function acquireLock(ttlMs: number): Promise<string | null> {
   const db = await getDb();
   const nowIso = new Date().toISOString();
   const until = new Date(Date.now() + ttlMs).toISOString();
-  const exists = await db.selectFrom("settings").select("key").where("key", "=", KEY.lock).executeTakeFirst();
-  if (!exists) {
-    try {
-      await db.insertInto("settings").values({ key: KEY.lock, value: until }).execute();
-      return until;
-    } catch {
-      // Created concurrently: fall through to the atomic update.
-    }
-  }
-  const result = await db
-    .updateTable("settings")
-    .set({ value: until })
-    .where("key", "=", KEY.lock)
-    .where((eb) => eb.or([eb("value", "is", null), eb("value", "=", ""), eb("value", "<", nowIso)]))
-    .executeTakeFirst();
-  return Number(result.numUpdatedRows) === 1 ? until : null;
+  await db.settings.updateOne({ key: KEY.lock }, { $setOnInsert: { value: null } }, { upsert: true });
+  const result = await db.settings.updateOne(
+    { key: KEY.lock, $or: [{ value: null }, { value: "" }, { value: { $lt: nowIso } }] },
+    { $set: { value: until } },
+  );
+  return result.modifiedCount === 1 ? until : null;
 }
 
 async function releaseLock(token: string): Promise<void> {
   const db = await getDb();
-  await db.updateTable("settings").set({ value: null }).where("key", "=", KEY.lock).where("value", "=", token).execute();
+  await db.settings.updateOne({ key: KEY.lock, value: token }, { $set: { value: null } });
 }
 
 const iso = (ms: number) => new Date(ms).toISOString();

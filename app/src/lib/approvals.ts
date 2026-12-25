@@ -2,7 +2,7 @@ import "server-only";
 import crypto from "node:crypto";
 import { hashPassword, verifyPassword } from "./auth/password";
 import { sign, verifySignature } from "./crypto";
-import { getDb, now } from "./db";
+import { getDb, nextId, now } from "./db";
 import type { ApprovalLinkRow } from "./db/schema";
 import { mailConfigured, sendMail } from "./mail";
 import { buildNotifyPayload, notifyWorkspace, workspaceDashboardPath } from "./notify";
@@ -67,7 +67,7 @@ export function isLinkActive(link: Pick<ApprovalLinkRecord, "expiresAt" | "revok
 
 export async function getApprovalLinks(workspaceId: number): Promise<ApprovalLinkRecord[]> {
   const db = await getDb();
-  const rows = await db.selectFrom("approval_links").selectAll().where("workspace_id", "=", workspaceId).orderBy("id", "desc").limit(MAX_APPROVAL_LINKS).execute();
+  const rows = await db.approval_links.find({ workspace_id: workspaceId }).sort({ id: -1 }).limit(MAX_APPROVAL_LINKS).toArray();
   return rows.map(toRecord);
 }
 
@@ -83,19 +83,13 @@ export async function createApprovalLink(
   input: { label: string; postIds?: number[] | null; rangeFrom?: string | null; rangeTo?: string | null; expiresInDays: number; password?: string; createdBy: number | null },
 ): Promise<CreateLinkResult> {
   const db = await getDb();
-  const active = await db
-    .selectFrom("approval_links")
-    .select((eb) => eb.fn.countAll<number>().as("n"))
-    .where("workspace_id", "=", workspace.id)
-    .where("revoked_at", "is", null)
-    .where("expires_at", ">", now())
-    .executeTakeFirst();
-  if (Number(active?.n ?? 0) >= MAX_APPROVAL_LINKS) return { ok: false, error: "limit" };
+  const active = await db.approval_links.countDocuments({ workspace_id: workspace.id, revoked_at: null, expires_at: { $gt: now() } });
+  if (active >= MAX_APPROVAL_LINKS) return { ok: false, error: "limit" };
 
   let postIds: number[] | null = null;
   if (input.postIds && input.postIds.length) {
     const wanted = [...new Set(input.postIds.filter((n) => Number.isInteger(n) && n > 0))].slice(0, 500);
-    const rows = wanted.length ? await db.selectFrom("posts").select("id").where("workspace_id", "=", workspace.id).where("id", "in", wanted).execute() : [];
+    const rows = await db.posts.find({ workspace_id: workspace.id, id: { $in: wanted } }).toArray();
     postIds = rows.map((r) => r.id).sort((a, b) => a - b);
     if (!postIds.length) return { ok: false, error: "posts" };
   }
@@ -108,24 +102,23 @@ export async function createApprovalLink(
 
   const days = Math.min(APPROVAL_LINK_MAX_DAYS, Math.max(1, Math.round(input.expiresInDays) || 14));
   const token = randomToken(32);
-  const res = await db
-    .insertInto("approval_links")
-    .values({
-      workspace_id: workspace.id,
-      token_hash: hashToken(token),
-      post_ids: postIds ? JSON.stringify(postIds) : null,
-      range_from: rangeFrom,
-      range_to: rangeTo,
-      password_hash: password ? await hashPassword(password) : null,
-      label: input.label.trim().slice(0, 120),
-      created_by: input.createdBy,
-      expires_at: new Date(Date.now() + days * 86_400_000).toISOString(),
-      revoked_at: null,
-      last_viewed_at: null,
-      created_at: now(),
-    })
-    .executeTakeFirstOrThrow();
-  return { ok: true, id: Number(res.insertId), token };
+  const id = await nextId(db, "approval_links");
+  await db.approval_links.insertOne({
+    id,
+    workspace_id: workspace.id,
+    token_hash: hashToken(token),
+    post_ids: postIds ? JSON.stringify(postIds) : null,
+    range_from: rangeFrom,
+    range_to: rangeTo,
+    password_hash: password ? await hashPassword(password) : null,
+    label: input.label.trim().slice(0, 120),
+    created_by: input.createdBy,
+    expires_at: new Date(Date.now() + days * 86_400_000).toISOString(),
+    revoked_at: null,
+    last_viewed_at: null,
+    created_at: now(),
+  });
+  return { ok: true, id, token };
 }
 
 /**
@@ -135,7 +128,7 @@ export async function createApprovalLink(
  */
 export async function getShowcaseApprovalLink(): Promise<{ id: number; workspaceId: number; token: string } | undefined> {
   const db = await getDb();
-  const row = await db.selectFrom("settings").select("value").where("key", "=", "showcase_approval_token").executeTakeFirst();
+  const row = await db.settings.findOne({ key: "showcase_approval_token" });
   const token = row?.value?.trim();
   if (!token) return undefined;
   const resolved = await findApprovalLink(token);
@@ -144,14 +137,14 @@ export async function getShowcaseApprovalLink(): Promise<{ id: number; workspace
 
 export async function revokeApprovalLink(workspaceId: number, id: number): Promise<boolean> {
   const db = await getDb();
-  const res = await db.updateTable("approval_links").set({ revoked_at: now() }).where("id", "=", id).where("workspace_id", "=", workspaceId).where("revoked_at", "is", null).executeTakeFirst();
-  return Number(res.numUpdatedRows) > 0;
+  const res = await db.approval_links.updateOne({ id, workspace_id: workspaceId, revoked_at: null }, { $set: { revoked_at: now() } });
+  return res.modifiedCount > 0;
 }
 
 export async function deleteApprovalLink(workspaceId: number, id: number): Promise<boolean> {
   const db = await getDb();
-  const res = await db.deleteFrom("approval_links").where("id", "=", id).where("workspace_id", "=", workspaceId).executeTakeFirst();
-  return Number(res.numDeletedRows) > 0;
+  const res = await db.approval_links.deleteOne({ id, workspace_id: workspaceId });
+  return res.deletedCount > 0;
 }
 
 export interface ResolvedLink {
@@ -164,7 +157,7 @@ export interface ResolvedLink {
 export async function findApprovalLink(token: string): Promise<ResolvedLink | undefined> {
   if (!/^[\w-]{20,100}$/.test(token)) return undefined;
   const db = await getDb();
-  const row = await db.selectFrom("approval_links").selectAll().where("token_hash", "=", hashToken(token)).executeTakeFirst();
+  const row = await db.approval_links.findOne({ token_hash: hashToken(token) });
   if (!row) return undefined;
   const link = toRecord(row);
   if (!isLinkActive(link)) return undefined;
@@ -177,7 +170,7 @@ export async function findApprovalLink(token: string): Promise<ResolvedLink | un
 export async function touchApprovalLink(link: ApprovalLinkRecord): Promise<void> {
   if (link.lastViewedAt && Date.now() - Date.parse(link.lastViewedAt) < 60_000) return;
   const db = await getDb();
-  await db.updateTable("approval_links").set({ last_viewed_at: now() }).where("id", "=", link.id).execute();
+  await db.approval_links.updateOne({ id: link.id }, { $set: { last_viewed_at: now() } });
 }
 
 export async function checkLinkPassword(resolved: ResolvedLink, password: string): Promise<boolean> {
@@ -206,17 +199,12 @@ export async function getLinkPosts(link: ApprovalLinkRecord): Promise<PostRecord
     if (!link.postIds.length) return [];
     const db = await getDb();
     // Rejected posts go back to draft: they stay visible on a fixed set so the client sees the outcome.
-    const rows = await db
-      .selectFrom("posts")
-      .selectAll()
-      .where("workspace_id", "=", link.workspaceId)
-      .where("id", "in", link.postIds)
-      .where("status", "in", [...CLIENT_STATUSES, "draft"])
-      .orderBy("scheduled_at")
-      .orderBy("id")
-      .execute();
+    const rows = await db.posts
+      .find({ workspace_id: link.workspaceId, id: { $in: link.postIds }, status: { $in: [...CLIENT_STATUSES, "draft"] } })
+      .sort({ scheduled_at: 1, id: 1 })
+      .toArray();
     if (!rows.length) return [];
-    const targets = await db.selectFrom("post_targets").selectAll().where("post_id", "in", rows.map((r) => r.id)).orderBy("id").execute();
+    const targets = await db.post_targets.find({ post_id: { $in: rows.map((r) => r.id) } }).sort({ id: 1 }).toArray();
     return rows.map((r) => toPostRecord(r, targets.filter((t) => t.post_id === r.id)));
   }
   const posts = await listPosts(link.workspaceId, { status: ["pending_approval"], from: link.rangeFrom ?? undefined, to: link.rangeTo ?? undefined, limit: 200 });
@@ -286,7 +274,7 @@ async function emailPeople(userIds: number[], payload: NotifyPayload): Promise<n
   const settings = await getSettings();
   if (!mailConfigured(settings)) return 0;
   const db = await getDb();
-  const users = await db.selectFrom("users").select(["email", "status"]).where("id", "in", ids).execute();
+  const users = await db.users.find({ id: { $in: ids } }).toArray();
   const text = notificationPlainText(payload, settings.site_name);
   const subject = describeNotification(payload, settings.site_name).subject;
   let sent = 0;
@@ -305,7 +293,7 @@ async function emailPeople(userIds: number[], payload: NotifyPayload): Promise<n
 /** Members who can approve posts in a workspace (approver, admin, owner). */
 export async function getApproverIds(workspaceId: number): Promise<number[]> {
   const db = await getDb();
-  const rows = await db.selectFrom("workspace_members").select(["user_id", "role"]).where("workspace_id", "=", workspaceId).execute();
+  const rows = await db.workspace_members.find({ workspace_id: workspaceId }).toArray();
   return rows.filter((r) => roleCan(r.role as WorkspaceRole, "approve")).map((r) => r.user_id);
 }
 
@@ -374,29 +362,25 @@ export interface MemberActivity {
 export async function getMemberActivity(workspaceId: number): Promise<Map<number, MemberActivity>> {
   const db = await getDb();
   const since = new Date(Date.now() - 30 * 86_400_000).toISOString();
-  const [posts, lastPosts, comments] = await Promise.all([
-    db
-      .selectFrom("posts")
-      .select(["author_id", (eb) => eb.fn.countAll<number>().as("n")])
-      .where("workspace_id", "=", workspaceId)
-      .where("created_at", ">=", since)
-      .where("author_id", "is not", null)
-      .groupBy("author_id")
-      .execute(),
-    db
-      .selectFrom("posts")
-      .select(["author_id", (eb) => eb.fn.max("created_at").as("last")])
-      .where("workspace_id", "=", workspaceId)
-      .where("author_id", "is not", null)
-      .groupBy("author_id")
-      .execute(),
-    db
-      .selectFrom("post_comments")
-      .select(["user_id", "kind", (eb) => eb.fn.countAll<number>().as("n"), (eb) => eb.fn.max("created_at").as("last")])
-      .where("workspace_id", "=", workspaceId)
-      .where("user_id", "is not", null)
-      .groupBy(["user_id", "kind"])
-      .execute(),
+  const [posts, comments] = await Promise.all([
+    db.posts
+      .aggregate<{ _id: number; n: number; last: string | null }>([
+        { $match: { workspace_id: workspaceId, author_id: { $ne: null } } },
+        { $group: { _id: "$author_id", n: { $sum: { $cond: [{ $gte: ["$created_at", since] }, 1, 0] } }, last: { $max: "$created_at" } } },
+      ])
+      .toArray(),
+    db.post_comments
+      .aggregate<{ _id: number; n: number; last: string | null }>([
+        { $match: { workspace_id: workspaceId, user_id: { $ne: null } } },
+        {
+          $group: {
+            _id: "$user_id",
+            n: { $sum: { $cond: [{ $and: [{ $in: ["$kind", ["approved", "rejected"]] }, { $gte: ["$created_at", since] }] }, 1, 0] } },
+            last: { $max: "$created_at" },
+          },
+        },
+      ])
+      .toArray(),
   ]);
   const out = new Map<number, MemberActivity>();
   const get = (id: number) => {
@@ -405,23 +389,16 @@ export async function getMemberActivity(workspaceId: number): Promise<Map<number
     return a;
   };
   const later = (a: string | null, b: string | null) => (!a ? b : !b ? a : a > b ? a : b);
-  for (const r of posts) if (r.author_id) get(r.author_id).posts30 = Number(r.n);
-  for (const r of lastPosts) if (r.author_id) get(r.author_id).lastActiveAt = later(get(r.author_id).lastActiveAt, (r.last as string | null) ?? null);
-  for (const r of comments) {
-    if (!r.user_id) continue;
-    const a = get(r.user_id);
-    a.lastActiveAt = later(a.lastActiveAt, (r.last as string | null) ?? null);
+  for (const r of posts) {
+    const a = get(r._id);
+    a.posts30 = r.n;
+    a.lastActiveAt = later(a.lastActiveAt, r.last);
   }
-  const decided = await db
-    .selectFrom("post_comments")
-    .select(["user_id", (eb) => eb.fn.countAll<number>().as("n")])
-    .where("workspace_id", "=", workspaceId)
-    .where("kind", "in", ["approved", "rejected"])
-    .where("created_at", ">=", since)
-    .where("user_id", "is not", null)
-    .groupBy("user_id")
-    .execute();
-  for (const r of decided) if (r.user_id) get(r.user_id).decisions30 = Number(r.n);
+  for (const r of comments) {
+    const a = get(r._id);
+    a.decisions30 = r.n;
+    a.lastActiveAt = later(a.lastActiveAt, r.last);
+  }
   return out;
 }
 
@@ -436,12 +413,11 @@ export async function transferOwnership(workspace: Pick<WorkspaceRecord, "id" | 
   if (workspace.isPersonal) return { ok: false, error: "personal" };
   if (toUserId === workspace.ownerId) return { ok: false, error: "self" };
   const db = await getDb();
-  const member = await db.selectFrom("workspace_members").select(["id", "role"]).where("workspace_id", "=", workspace.id).where("user_id", "=", toUserId).executeTakeFirst();
+  const member = await db.workspace_members.findOne({ workspace_id: workspace.id, user_id: toUserId });
   if (!member) return { ok: false, error: "member" };
-  await db.transaction().execute(async (trx) => {
-    await trx.updateTable("workspace_members").set({ role: "admin" }).where("workspace_id", "=", workspace.id).where("user_id", "=", workspace.ownerId).execute();
-    await trx.updateTable("workspace_members").set({ role: "owner" }).where("id", "=", member.id).execute();
-    await trx.updateTable("workspaces").set({ owner_id: toUserId, updated_at: now() }).where("id", "=", workspace.id).execute();
-  });
+  // No transaction (a standalone MongoDB server has none). The new owner is set first, so the workspace always has one.
+  await db.workspace_members.updateOne({ id: member.id }, { $set: { role: "owner" } });
+  await db.workspaces.updateOne({ id: workspace.id }, { $set: { owner_id: toUserId, updated_at: now() } });
+  await db.workspace_members.updateOne({ workspace_id: workspace.id, user_id: workspace.ownerId }, { $set: { role: "admin" } });
   return { ok: true };
 }

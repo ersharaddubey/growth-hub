@@ -124,11 +124,14 @@ export interface PlatformUsageDailyDoc {
   api_calls: number; errors: number; cost_micros: number;
 }
 export interface ApprovalLinkDoc {
-  id: number; workspace_id: number; token_hash: string; label: string | null;
-  expires_at: string | null; created_by: number; created_at: string;
+  id: number; workspace_id: number; token_hash: string; post_ids: string | null;
+  range_from: string | null; range_to: string | null; password_hash: string | null;
+  label: string; created_by: number | null; expires_at: string;
+  revoked_at: string | null; last_viewed_at: string | null; created_at: string;
 }
 export interface PostCommentDoc {
-  id: number; post_id: number; user_id: number | null; author_name: string; body: string; created_at: string;
+  id: number; post_id: number; workspace_id: number; user_id: number | null; author_name: string;
+  kind: "note" | "approved" | "rejected" | "system"; body: string; created_at: string;
 }
 export interface PostAttemptDoc {
   id: number; target_id: number; post_id: number; workspace_id: number; channel_id: number;

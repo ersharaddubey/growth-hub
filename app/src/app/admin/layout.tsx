@@ -24,8 +24,8 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   const settings = await getSettings();
   const db = await getDb();
   const [unread, pendingPayments] = await Promise.all([
-    db.selectFrom("contact_messages").select((eb) => eb.fn.countAll<number>().as("n")).where("is_read", "=", 0).executeTakeFirst(),
-    db.selectFrom("payments").select((eb) => eb.fn.countAll<number>().as("n")).where("status", "=", "pending").where("provider", "=", "offline").executeTakeFirst(),
+    db.contact_messages.countDocuments({ is_read: 0 }),
+    db.payments.countDocuments({ status: "pending", provider: "offline" }),
   ]);
 
   return (
@@ -38,7 +38,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
         logo={uploadUrl(settings.logo)}
         logoDark={uploadUrl(settings.logo_dark)}
         user={{ name: user.name, email: user.email }}
-        badges={{ messages: Number(unread?.n ?? 0), payments: Number(pendingPayments?.n ?? 0) }}
+        badges={{ messages: unread, payments: pendingPayments }}
         demo={isDemoMode()}
         defaultTheme={settings.default_theme as ThemeChoice}
       >
