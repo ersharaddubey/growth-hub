@@ -27,7 +27,6 @@
 - [x] `app/ecosystem.config.cjs` → growth-hub / growth-hub-worker
 - [x] `app/scripts/worker.mjs` (comments + header)
 - [x] `app/scripts/diagnose-network.mjs`
-- [x] `MONGODB_MIGRATION.md` (db name example)
 - [ ] Remaining internal log prefixes `[queuezen]` in some `src/lib/*` files
 - [ ] Setup-guide / error messages that mention Queuezen
 - [ ] Language packs (if any leftover strings)
@@ -121,5 +120,5 @@ Ek click me multiple Facebook Pages + Instagram + Threads + Telegram pe post kar
 - [x] Add `channel_groups` model + CRUD
 - [x] Composer: Group selector + per-network quick select
 - [x] CSV import: group names, first-comment fallback, templates
-- [x] **Finish the MongoDB migration** (no Kysely calls left; typecheck and build pass)
+- [x] **MongoDB-only database layer**
 - [ ] Filter Calendar / Queue by group
