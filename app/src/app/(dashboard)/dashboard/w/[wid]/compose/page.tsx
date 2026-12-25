@@ -21,6 +21,16 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("dash.nav.compose") };
 }
 
+function pinterestBoardsFor(meta: Record<string, unknown>): Array<{ id: string; name: string }> {
+  const raw = Array.isArray(meta.boards) ? meta.boards : [];
+  return raw.flatMap((value) => {
+    if (!value || typeof value !== "object" || Array.isArray(value)) return [];
+    const board = value as Record<string, unknown>;
+    const id = typeof board.id === "string" ? board.id : "";
+    return id ? [{ id, name: typeof board.name === "string" ? board.name : id }] : [];
+  });
+}
+
 /** Labels used in the workspace's recent posts (suggestions). */
 async function knownLabels(workspaceId: number): Promise<string[]> {
   const db = await getDb();
@@ -125,6 +135,7 @@ export default async function ComposePage({ params, searchParams }: { params: Pr
           defaultFirstComment: c.settings.defaultFirstComment,
           defaults: c.settings.defaults,
           utm: c.settings.utm,
+          pinterestBoards: c.platform === "pinterest" ? pinterestBoardsFor(c.meta) : [],
         }))}
         groups={groups}
         initial={initial}
