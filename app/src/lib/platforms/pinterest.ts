@@ -4,8 +4,8 @@ import type { PlatformDriver } from "./extras";
 import { asNumber, asRecord, asString, call, errorMessage, isoIn, requireApp, type CallOptions, type HttpResponse } from "./http";
 
 /**
- * Pinterest API v5. OAuth connects the user's Pinterest account and exposes each owned board
- * as a channel, so the existing multi-account composer can target a specific board.
+ * Pinterest API v5. OAuth connects one Pinterest account. The composer lets users choose
+ * the destination board for each Pin, while all boards share one rotating token set.
  * Image Pins are created from the public HTTPS media URL already stored by Growth Hub.
  */
 
@@ -158,7 +158,7 @@ export const pinterestDriver: PlatformDriver = {
     const refreshToken = channel.credentials.refreshToken;
     if (!refreshToken) throw new DriverError("The Pinterest refresh token is missing: reconnect the account.", "auth", { platform: P });
     const res = await tokenRequest(ctx, { grant_type: "refresh_token", refresh_token: refreshToken });
-    const { credentials, expiresAt, refreshExpiresAt } = tokenCredentials(ctx, asRecord(res.data), refreshToken, channel.credentials.refreshExpiresAt ?? undefined);
+    const { credentials, expiresAt } = tokenCredentials(ctx, asRecord(res.data), refreshToken, channel.credentials.refreshExpiresAt ?? undefined);
     if (!credentials.accessToken) throw new DriverError("Pinterest did not return a refreshed access token.", "auth", { platform: P });
     return {
       credentials: { ...channel.credentials, ...credentials },
