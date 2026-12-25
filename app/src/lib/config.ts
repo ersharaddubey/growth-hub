@@ -4,7 +4,7 @@ import path from "node:path";
 
 /**
  * Runtime configuration written by the web installer.
- * Database: MongoDB only (MySQL and SQLite removed).
+ * Database: MongoDB only.
  */
 
 export type DbConfig = {
@@ -35,10 +35,7 @@ const LOCK_FILE = () => storagePath("installed.lock");
 
 function dbFromEnv(): DbConfig | null {
   const uri =
-    process.env.MONGODB_URI ||
-    process.env.DATABASE_URL ||
-    process.env.MONGO_URL ||
-    "";
+    process.env.MONGODB_URI || "";
   if (!uri) return null;
   if (!uri.startsWith("mongodb://") && !uri.startsWith("mongodb+srv://")) {
     return null;
