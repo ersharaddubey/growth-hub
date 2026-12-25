@@ -43,7 +43,7 @@ export function LoginForm({ next, demo }: { next?: string; demo?: { email: strin
     </form>
   );
 }
-\nexport function ForgotPasswordForm() {
+export function ForgotPasswordForm() {
   const t = useT();
   const [state, action] = useActionState(requestPasswordReset, initialFormState);
   return (
