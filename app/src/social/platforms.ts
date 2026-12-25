@@ -707,7 +707,7 @@ export const PLATFORM_CAPABILITIES: Record<Platform, PlatformCapabilities> = {
     limits: { note: "Trial access has daily app-level limits; Standard access has higher, granular rate limits.", perAccount: [] },
     cost: null,
     docs: ["https://developers.pinterest.com/docs/api/v5/pins-create/", "https://developers.pinterest.com/docs/key-concepts/access-tiers/"],
-    notes: ["Each Pinterest board appears as a separate channel.", "Image Pins support one public HTTPS JPEG, PNG or WebP image. Video Pins are not yet supported."],
+    notes: ["Each Pinterest board appears as a separate channel.", "Image Pins support one public HTTPS JPEG or PNG image. Video Pins are not yet supported."],
   },
 };
 
